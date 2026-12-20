@@ -1,0 +1,5 @@
+{
+  "name": "ki-musikvideo",
+  "description": "Brunos Workflow für KI-Musikvideos jeder Musikrichtung: Song-Analyse, Konzept, Storyboard, Referenz-/Startbilder, Video-Prompts, Clip-Abnahme, Schnitt, Doku. Nutzen bei neuem Musikvideo-Projekt oder jeder Phase darin, auch für die Bildprompt-Dokumente (je Bild ein Markdown-Dokument für Figuren, Sets, Requisiten und Startbilder).",
+  "version": "1.1.0"
+}
