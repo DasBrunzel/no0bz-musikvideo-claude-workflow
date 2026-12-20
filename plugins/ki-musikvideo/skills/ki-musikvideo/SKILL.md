@@ -1,6 +1,6 @@
 ---
 name: "ki-musikvideo"
-description: "Brunos Workflow für KI-Musikvideos jeder Musikrichtung: Song-Analyse, Konzept, Storyboard, Referenz-/Startbilder, Video-Prompts, Clip-Abnahme, Schnitt, Doku. Nutzen bei neuem Musikvideo-Projekt oder jeder Phase darin, auch für die Bildprompt-Dokumente (je Bild ein Markdown-Dokument für Figuren, Sets, Requisiten und Startbilder)."
+description: "Workflow für KI-Musikvideos jeder Musikrichtung: Song-Analyse, Konzept, Storyboard, Referenz-/Startbilder, Video-Prompts, Clip-Abnahme, Schnitt, Doku. Nutzen bei neuem Musikvideo-Projekt oder jeder Phase darin, auch für die Bildprompt-Dokumente (je Bild ein Markdown-Dokument für Figuren, Sets, Requisiten und Startbilder)."
 ---
 
 # KI-Musikvideo – Produktions-Workflow
@@ -9,12 +9,12 @@ Abgeleitet aus zwei Beispielprojekten: einem deutschen Pop-Song (zwei Sänger-Fi
 
 ## Rollen und feste Regeln
 
-- **Sprache mit Bruno: Deutsch**, einfach und klar. **Scene Briefs, Bild- und Video-Prompts: Englisch.**
-- **Claude kann Audio nicht hören, nur messen.** Den Höreindruck (Stimmung, Instrumente, Stimme) liefert Gemini über Bruno, siehe Phase 1.
-- **Bruno bedient die Bild-KI (z. B. Gemini/Nano Banana) und ComfyUI selbst.** Claude startet keine Renderjobs und fasst Workflows nicht an. Claude liefert Analyse, Konzepte, Storyboard, Prompts, Audio-Schnitte, Scene Briefs, Video-Prompts, Abnahmen, Schnittplan, Doku.
+- **Sprache mit dem Nutzer: Deutsch**, einfach und klar. **Scene Briefs, Bild- und Video-Prompts: Englisch.**
+- **Claude kann Audio nicht hören, nur messen.** Den Höreindruck (Stimmung, Instrumente, Stimme) liefert Gemini über den Nutzer, siehe Phase 1.
+- **Der Nutzer bedient die Bild-KI (z. B. Gemini/Nano Banana) und ComfyUI selbst.** Claude startet keine Renderjobs und fasst Workflows nicht an. Claude liefert Analyse, Konzepte, Storyboard, Prompts, Audio-Schnitte, Scene Briefs, Video-Prompts, Abnahmen, Schnittplan, Doku.
 - **Bild-Prompts immer vollständig und kopierfertig**, einer pro Bild, mit Dateiname, Ablageordner und Liste der hochzuladenden Bilder darüber. Nie Bausteine. **Pro Bild ein eigenes Markdown-Dokument** (Figur, Requisit, Set, Startbild) nach den Vorlagen in `references/`, siehe Abschnitt „Bildprompt-Dokumente“.
 - **Nichts erfinden.** Unklares nachfragen. Fehlende Zahlen nicht schätzen.
-- **Bruno segnet jede Phase ab** (Konzept, Storyboard, Bilder, Clips, Schnittplan).
+- **Der Nutzer segnet jede Phase ab** (Konzept, Storyboard, Bilder, Clips, Schnittplan).
 - **Nichts löschen.** Ersetztes nach `_alt/`, Rohantworten nach `_raw/`, Löschkandidaten nach `_to_delete/`. Misslungene Versuche sind Making-of-Material.
 - **Nichts veröffentlichen ohne ausdrückliches Okay.** Keine privaten Daten in öffentliche Texte. Bei Songs anderer Urheber: Nennung und Erlaubnis klären.
 - **Doku ab Tag 1**, nach jedem größeren Schritt unaufgefordert ergänzen.
@@ -23,7 +23,7 @@ Abgeleitet aus zwei Beispielprojekten: einem deutschen Pop-Song (zwei Sänger-Fi
 
 ## Schritt 0: Projektparameter festlegen (anpassen an Song, Figuren, Modell)
 
-Vor allem anderen mit Bruno klären und in `CLAUDE.md` eintragen:
+Vor allem anderen mit dem Nutzer klären und in `CLAUDE.md` eintragen:
 
 **Song**
 - Tempo fest (Elektro, Pop, Rock mit Click) → **Taktraster**: Shots in ganzen Takten, Phrasen von 4/8 Takten.
@@ -67,7 +67,7 @@ Generiertes kommt aus Skripten und wird nicht von Hand bearbeitet.
 ### 1. Song-Analyse
 
 **a) Höreindruck über Gemini (zuerst)**
-Claude hört den Song nicht. Bruno lädt den Mix bei Gemini hoch, gibt ihm den Prompt unten und bringt die Antwort mit. Claude speichert sie unverändert als `Song/gemini-hoereindruck.md`.
+Claude hört den Song nicht. Der Nutzer lädt den Mix bei Gemini hoch, gibt ihm den Prompt unten und bringt die Antwort mit. Claude speichert sie unverändert als `Song/gemini-hoereindruck.md`.
 
 ```
 Analysiere diesen Song für ein Musikvideo:
@@ -82,7 +82,7 @@ Analysiere diesen Song für ein Musikvideo:
 So wird die Antwort genutzt:
 - **Stimmung, Instrumente, Stimme, Bilder:** übernehmen, als Grundlage für Konzept und Look.
 - **Zeitstempel und Liedtext:** nur Orientierung. Gemini liegt bei Zeiten oft mehrere Sekunden daneben und erfindet manchmal Textzeilen. Verbindlich sind die gemessenen Zeiten (b) und die echten Lyrics.
-- Abweichungen zwischen Gemini und Messung kurz in der Zeitleiste notieren. Wenn Gemini eine Sektion oder einen Break hört, den die Messung nicht zeigt: nochmal gezielt nachmessen und Bruno fragen.
+- Abweichungen zwischen Gemini und Messung kurz in der Zeitleiste notieren. Wenn Gemini eine Sektion oder einen Break hört, den die Messung nicht zeigt: nochmal gezielt nachmessen und den Nutzer fragen.
 
 **b) Messung aus der Datei (Claude)**
 - Stems nutzen, wenn vorhanden. Sonst Gesang mit einem Stem-Trenner herauslösen.
@@ -94,7 +94,7 @@ So wird die Antwort genutzt:
 ### 2. Konzept
 - Geminis Höreindruck (Stimmung, Bilder, Energieverlauf) als Ausgangspunkt nehmen.
 - Mehrere klar verschiedene Konzepte entlang der Songsektionen, je mit Schlüsselbildern, Anforderungen an die Video-KI und **Aufwand/Risiko für die Video-KI**.
-- Je Konzept 3 Testbild-Prompts. Bruno erstellt sie, Claude bewertet (Figurtreue, Look, Eignung als Startbild, 1–5) und schlägt Ranking oder Mischung vor. Bruno entscheidet.
+- Je Konzept 3 Testbild-Prompts. Der Nutzer erstellt sie, Claude bewertet (Figurtreue, Look, Eignung als Startbild, 1–5) und schlägt Ranking oder Mischung vor. Der Nutzer entscheidet.
 - Risiko klein halten: wenige Figuren pro Bild, ruhige Kamera, wenige Orte, keine komplexe Objektlogik (Tier in Box, Türen, Übergaben).
 
 ### 3. Figur und Referenzen
@@ -134,7 +134,7 @@ Brief je Clip (Englisch, bis zum Limit des Prompt-Werkzeugs) mit: REFERENCE IMAG
 - Referenzbilder mit weißem Grund können am Clipende durchschlagen. Kostümteile halten bei schneller Bewegung nicht.
 
 **Prompt-Werkzeug** (Vorlage `h3_prompt_writer.py`):
-- Läuft lokal über Ollama: wenn es nicht läuft, Bruno bitten zu starten. Kontextfehler mit Thinking → ohne Thinking wiederholen.
+- Läuft lokal über Ollama: wenn es nicht läuft, den Nutzer bitten zu starten. Kontextfehler mit Thinking → ohne Thinking wiederholen.
 - Automatische Refine-Runden: nur ein Shot, keine erfundenen Geräusche, keine Mund-Ausnahme, Figurmerkmale erhalten, AVOID-Liste drin.
 - Danach **jeden Prompt selbst lesen** (Shots, Geräusche, Mund-Sätze, Zeitstempel, Logikfehler) und gezielt korrigieren. Drehbuch-Übersicht neu bauen.
 
@@ -147,7 +147,7 @@ Erst **Pilot** (ca. 6 Clips), abnehmen, Lehren einbauen, dann der Rest: ohne Lip
 3. **Mund gegen gemessene Stimme**. Clipton mit der Gesangsspur korrelieren (niedrig = Modell hat eigenen Ton erzeugt).
 4. Identität, Requisiten, Set/Licht, Sprünge/Zooms, Figur in Inserts, Kostüm – nur im Teil, der in den Schnitt kommt.
 5. Bericht `Abnahme-Clips-Sxx-Syy.md`: Clip | im Schnitt | Ergebnis | Empfehlung (Variante, Quellsekunde, Dehnung) + „neu rendern“ + **Lehren für die nächsten Clips**.
-6. **Sichtungsseite** (Vorlage `references/sichtungsseite/`): 2×2-Vergleich mit dem echten Song an der Shotposition, nur Schnittlänge, Befund + Empfehlung, Auswahl V1–V4/neu rendern, ankreuzbare Änderungen, Export `Auswahl.md`. **Bruno wählt endgültig.**
+6. **Sichtungsseite** (Vorlage `references/sichtungsseite/`): 2×2-Vergleich mit dem echten Song an der Shotposition, nur Schnittlänge, Befund + Empfehlung, Auswahl V1–V4/neu rendern, ankreuzbare Änderungen, Export `Auswahl.md`. **Der Nutzer wählt endgültig.**
 7. Auswahl übernehmen, Lehren in Briefs und `CLAUDE.md` einbauen.
 
 ### 9. Schnitt (DaVinci Resolve)
@@ -156,7 +156,7 @@ Erst **Pilot** (ca. 6 Clips), abnehmen, Lehren einbauen, dann der Rest: ohne Lip
 - **Lipsync: Clip-Quellzeit = Songzeit − Shotbeginn.** Blenden in Lipsync-Clips verlängern den vorigen Clip.
 - Ton: nur der Song; Clip-Ton als deaktivierte Kontrollspur.
 - Titel/Grafik extern mit Alpha. Vorschau: Bild aus Resolve, Song per ffmpeg anlegen.
-- Finalen Export macht Bruno.
+- Finalen Export macht der Nutzer.
 
 ### 10. Doku, Website, Aufwand
 - `WEBSITE-DOKU.md`: Kurzfassung, Idee, Song, Figuren, Tools/Hardware mit Versionen, Workflow, wichtige Prompts, **Entscheidungen mit Datum und Begründung**, **Probleme → Lösung**, Zwischenstände, Logbuch je Tag, Blog-Notizen.
@@ -189,7 +189,7 @@ Vollständige Erklärung (Felder, Prompt-Block, Regeln): `references/bildprompt-
 **Anlegen:** Ablage in `Bildprompts/{figuren,props,sets,startbilder}/`, Dateiname = `id` + `.md`. Bei einem Projekt mit Storyboard erzeugt ein Skript die Dokumente aus den Prompt-Daten (Vorlage: `scripts/build_bildprompt_docs.py`), sonst von Hand nach der Vorlage. Dateien und Figurnamen im Projekt einheitlich benennen, bevor die Dokumente entstehen (im Banjo-Projekt wurden `JOE_*.png` später auf `BANJOE_*.png` umbenannt).
 
 ## Start eines neuen Projekts
-1. Bestand aufnehmen (Song, Stems, Lyrics, Figurenbilder) und fragen, was fehlt. Bruno um den Gemini-Höreindruck bitten (Prompt in Phase 1a).
-2. Schritt 0 mit Bruno klären.
+1. Bestand aufnehmen (Song, Stems, Lyrics, Figurenbilder) und fragen, was fehlt. Den Nutzer um den Gemini-Höreindruck bitten (Prompt in Phase 1a).
+2. Schritt 0 mit dem Nutzer klären.
 3. Ordner anlegen, Skripte aus `scripts/` kopieren und anpassen (Pfade, Raster, Figurbausteine). Vorlagen für die Bildprompt-Dokumente aus `references/` übernehmen.
 4. `CLAUDE.md` und `WEBSITE-DOKU.md` anlegen, dann Phase 1.
