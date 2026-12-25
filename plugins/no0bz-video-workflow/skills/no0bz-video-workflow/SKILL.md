@@ -1,11 +1,13 @@
 ---
-name: "ki-musikvideo-beta"
-description: "BETA des Skills ki-musikvideo. Nur nutzen, wenn ausdrücklich die Beta oder „ki-musikvideo-beta“ genannt wird oder das Projekt schon mit der Beta angelegt wurde (projekt.json und _tools/scripts/mv.py vorhanden). Sonst gilt ki-musikvideo. Workflow für KI-Musikvideos jeder Musikrichtung: Song-Analyse, Konzept, Storyboard, Set-Layout, Bildprompts mit Checkliste, Video-Prompts, Clip-Abnahme, Schnitt, Doku. Nutzen bei neuem Musikvideo-Projekt oder jeder Phase darin, auch beim Anlegen oder Überarbeiten von Bildprompt-Dokumenten für Figuren, Sets, Requisiten und Startbilder."
+name: "no0bz-video-workflow"
+description: "Workflow von no0bz für KI-Videos, bisher vor allem Musikvideos (Beta). Nur nutzen, wenn no0bz-video-workflow ausdrücklich genannt wird oder das Projekt schon damit angelegt wurde (projekt.json und _tools/scripts/mv.py vorhanden). Ablauf: Song-Analyse, Konzept, Storyboard, Set-Layout, Bildprompts mit Checkliste, Video-Prompts, Clip-Abnahme, Schnitt, Doku. Deckt neue Projekte und jede Phase darin ab, auch das Anlegen oder Überarbeiten von Bildprompt-Dokumenten für Figuren, Sets, Requisiten und Startbilder."
 ---
 
-# KI-Musikvideo – Produktions-Workflow (Beta)
+# no0bz Video-Workflow (Beta)
 
-Dies ist die Beta-Fassung. In die `CLAUDE.md` jedes Projekts gehört die Zeile „Skill: ki-musikvideo-beta“, damit neue Chats dieselbe Fassung benutzen.
+In die `CLAUDE.md` jedes Projekts gehört die Zeile „Skill: no0bz-video-workflow“, damit neue Chats denselben Skill benutzen.
+
+**Umfang:** Ausgearbeitet ist der Ablauf für Musikvideos. Ein eigener Ablauf für Kurzfilme (Drehbuch, Dialog, Geräusche) fehlt noch. Bei einem Kurzfilm das dem Nutzer zuerst sagen. Set-Layout, Bildprompts, Checkliste, Clip-Prüfung und Farbe lassen sich übernehmen; Song-Analyse, Raster und Storyboard-Skript setzen einen Song voraus.
 
 Abgeleitet aus zwei Beispielprojekten: einem deutschen Pop-Song (zwei Sänger-Figuren, Tierschutz-Story) und „The Lonely Banjo Man“ (Swamp-Tech-House, Filzpuppe). Der Ablauf gilt für jede Musikrichtung und jede Figurenart. Was je Projekt anders ist, wird am Anfang in Schritt 0 festgelegt und in `CLAUDE.md` des Projekts notiert. Die Skripte in `scripts/` sind fertige Werkzeuge ohne Projektdaten (Übersicht: `scripts/README.md`). Alles, was zum Projekt gehört, steht in `projekt.json` und wenigen JSON-Dateien. Skripte nicht umschreiben, sondern die Daten pflegen.
 
