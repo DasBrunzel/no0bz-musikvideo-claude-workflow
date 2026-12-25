@@ -4,11 +4,13 @@ Drehbuch/clipdaten.json:
  {"S03": {"ort": "The puppet sits in the left third, seen from the waist up.",     erster Satz: Ort und Größe der Figur
           "summary": "…", "action": "0.0–2.0s: …", "camera": "static close-up", "light": "…",
           "timing": "0.0–1.4s: silence …", "text": "gesungene Worte wörtlich",       nur bei Lipsync
+          "sound": "quiet kitchen room tone, a softly boiling pot",                 nur Kurzfilm: Geräusche im Bild, keine Musik
           "avoid": ["…"],                                                           Verbote, je Clip
           "statt": ["The wall behind her is bare."]}}                                dasselbe positiv gesagt, für die Fassung ohne Verbote
 Figuren in projekt.json:
  "LISA": {"beschreibung": "english character lock", "bewegung": "how she moves", "mund_art": "klappmaul" | "lippen" | "keiner",
           "bilder": ["LISA_portrait", "LISA_ganzkoerper"], "mund_offen": "LISA_mund",
+          "stimme": {"datei": "Stimmen/LISA.wav", "beschreibung": "a warm low female voice in her fifties, slow"},   nur Kurzfilm
           "rollen": {"LISA_portrait": "frontal portrait, main reference for the face"}}
 
   python build_szenen.py [S03 S04 …] [--ohne-verbote]
@@ -41,6 +43,34 @@ def rolle(k, art, fig, pfad):
     return f"prop {name.removeprefix('PROP_').replace('_', ' ')}. Reference for its shape, material, colour and size."
 
 
+def dialog_teil(k, s):
+    """Schreibweise nach der Anleitung von MiniMax: Sprecher-Kennung (S1), Text wörtlich in <d>[Sprache] …</d>."""
+    wer, sprache = mv.sprecher(s), mv.SPRACHEN.get(k["sprache"])
+    if not sprache:
+        mv.fehler(f"projekt.json: Für Dialog mit H3 ist sprache „{k['sprache']}“ nicht vorgesehen. Möglich: {', '.join(mv.SPRACHEN)}")
+    stimme = {f: k["figuren"][f].get("stimme") or {} for f in wer}
+    if ohne := [f for f in wer if not stimme[f].get("beschreibung")]:
+        mv.fehler(f"{s['nr']}: Stimme nicht beschrieben: {', '.join(ohne)}. In projekt.json figuren.<Name>.stimme.beschreibung auf Englisch eintragen")
+    proben = [f for f in wer if stimme[f].get("datei")]
+    T = ["", "AUDIO"] + [f"<Audio {i}>: reference - only the voice timbre of {f} (S{wer.index(f) + 1}). Do not copy its words, rhythm or background." for i, f in enumerate(proben, 1)]
+    T += [] if proben else ["No audio file is loaded. The voices are described below."]
+    T += ["", "VOICES"] + [f"{f} (S{i}): {stimme[f]['beschreibung'].rstrip('.')}." for i, f in enumerate(wer, 1)]
+    T += ["", f"DIALOGUE (in this order, word for word in {sprache})"]
+    for z in s["dialog"]:
+        kenn, zeile = f"{z['figur']} (S{wer.index(z['figur']) + 1})", f"<d>[{sprache}] {z['text'].strip()}</d>"
+        if z.get("off"):
+            T.append(f"{kenn} says in an off-screen voiceover: {zeile} while all visible mouths remain completely closed.")
+        else:
+            T.append(f"{kenn} {z['geste'].strip().rstrip('.') + ' and ' if z.get('geste') else ''}says{' ' + z['wie'].strip() if z.get('wie') else ''}: {zeile}")
+    T.append("There is a short natural pause between two speakers. After the last line every mouth closes and stays closed until the end.")
+    sichtbar = mv.sprecher(s, sichtbar=True)
+    T += ["", "MOUTH"] if s["figuren"] else []
+    T += [f"{f}: {MUND[k['figuren'][f].get('mund_art', 'lippen')][0]} It moves only during the own lines." for f in sichtbar]
+    if still := [f for f in s["figuren"] if f not in sichtbar]:
+        T.append(f"{', '.join(still)}: listens, the mouth stays fully closed for the whole clip.")
+    return T
+
+
 def brief(k, s, d, verbote=True):
     pics, flach = bilder(k, s), k["look"]["flach"]
     fehlt = [f for f in ("ort", "summary", "action", "camera") + (("timing", "text") if s["lipsync"] else ()) if not d.get(f)]
@@ -50,7 +80,10 @@ def brief(k, s, d, verbote=True):
     T += [f"<Picture {i}> = {rolle(k, a, f, p)}" for i, (p, a, f) in enumerate(pics, 1)]
     if len(pics) > 1:
         T.append(f"<Picture 2> to <Picture {len(pics)}> only define what things look like. They never change the framing of <Picture 1>; ignore their backgrounds, light and poses.")
-    if s["lipsync"]:
+    film = mv.film(k)
+    if film:
+        T += dialog_teil(k, s) if s["dialog"] else []
+    elif s["lipsync"]:
         T += ["", "AUDIO", f"<Audio 1> = the clean vocal track of {s['lipsync']} only. It is the complete soundtrack and the exact lip-sync reference.",
               "", "AUDIO TIMING (measured)", d["timing"]]
     else:
@@ -63,7 +96,7 @@ def brief(k, s, d, verbote=True):
         andere = [f for f in s["figuren"] if f != s["lipsync"]]
         if andere:
             T.append(f"{', '.join(andere)}: the mouth stays fully closed for the whole clip.")
-    elif s["figuren"]:
+    elif s["figuren"] and not s["dialog"]:
         T += ["", "MOUTH", "Nobody sings or speaks. Every mouth keeps exactly the position it has in <Picture 1> for the whole clip. Expression comes from eyes, head and body."]
     for f in s["figuren"]:
         fd = k["figuren"][f]
@@ -73,7 +106,12 @@ def brief(k, s, d, verbote=True):
     if not s["figuren"]:
         T += ["", "NO CHARACTER", "No character, no person and no hands appear in this clip, not even at the edge of the frame." if verbote else "The room is empty and stays empty for the whole clip."]
     licht = [d.get("light", "Same light as in <Picture 1>."), k["stil"], (mv.FLACH_VIDEO if verbote else mv.FLACH_VIDEO_POSITIV) if flach else "", f"{k['clip']['breite']}x{k['clip']['hoehe']}, smooth natural motion."]
-    T += ["", "LIGHT AND LOOK", " ".join(x for x in licht if x), "", "SOUND", "Only <Audio 1>, no added sounds, no foley, no other voices." if verbote else "<Audio 1> is the complete and only soundtrack."]
+    T += ["", "LIGHT AND LOOK", " ".join(x for x in licht if x), "", "SOUND"]
+    if film:
+        ton = f"{d.get('sound', 'Quiet natural room tone of this place').rstrip('.')}. "
+        T.append(ton + ("No music, no extra voices." if verbote else "The place is heard only through these sounds" + (" and the dialogue." if s["dialog"] else ".")) + " non_diegetic_music: N/A.")
+    else:
+        T += ["Only <Audio 1>, no added sounds, no foley, no other voices." if verbote else "<Audio 1> is the complete and only soundtrack."]
     if not verbote:
         n = len(s["figuren"])
         zahl = [f"Exactly {('one character is', 'two characters are', 'three characters are')[n - 1] if n < 4 else f'{n} characters are'} in the frame for the whole clip."] if n else []

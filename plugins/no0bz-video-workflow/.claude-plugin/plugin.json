@@ -1,7 +1,7 @@
 {
   "name": "no0bz-video-workflow",
-  "description": "Workflow von no0bz für KI-Videos, bisher vor allem Musikvideos (Beta). Nur nutzen, wenn no0bz-video-workflow ausdrücklich genannt wird oder das Projekt schon damit angelegt wurde (projekt.json und _tools/scripts/mv.py vorhanden). Ablauf: Song-Analyse, Konzept, Storyboard, Set-Layout, Bildprompts mit Checkliste, Video-Prompts, Clip-Abnahme, Schnitt, Doku. Deckt neue Projekte und jede Phase darin ab, auch das Anlegen oder Überarbeiten von Bildprompt-Dokumenten für Figuren, Sets, Requisiten und Startbilder.",
-  "version": "2.0.0-beta.2",
+  "description": "Workflow von no0bz für KI-Musikvideos und KI-Kurzfilme (Beta). Nur nutzen, wenn no0bz-video-workflow ausdrücklich genannt wird oder das Projekt schon damit angelegt wurde (projekt.json und _tools/scripts/mv.py vorhanden). Ablauf: Song-Analyse oder Drehbuch, Konzept, Storyboard, Set-Layout, Bildprompts mit Checkliste, Video-Prompts, Clip-Abnahme, Schnitt, Ton, Doku. Deckt neue Projekte und jede Phase darin ab, auch das Anlegen oder Überarbeiten von Bildprompt-Dokumenten für Figuren, Sets, Requisiten und Startbilder.",
+  "version": "2.0.0-beta.3",
   "author": {
     "name": "DasBrunzel"
   },

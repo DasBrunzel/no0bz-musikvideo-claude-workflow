@@ -1,8 +1,9 @@
-"""Storyboard/Animatic.mp4: der ganze Song als grobe Vorschau, bevor Bilder und Clips entstehen.
+"""Storyboard/Animatic.mp4: der ganze Song oder Film als grobe Vorschau, bevor Bilder und Clips entstehen.
 
   python build_animatic.py [--ohne-clips]
 Je Shot das Beste, was es schon gibt: Clip, sonst Startbild, sonst Skizze (Storyboard/skizzen/S08.png oder .jpg), sonst Layoutbild, sonst eine Texttafel.
-Bei mehreren Varianten zählt die gewählte aus Drehbuch/status.json, sonst die neueste. Nach jeder Runde neu bauen, so gibt es immer eine ganze Fassung."""
+Bei mehreren Varianten zählt die gewählte aus Drehbuch/status.json, sonst die neueste. Nach jeder Runde neu bauen, so gibt es immer eine ganze Fassung.
+Kurzfilm: Der Ton kommt aus den Clips, sonst aus Probestimmen (Ton/probe/S08.wav). Der Dialog steht als Untertitel im Bild."""
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,8 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import numpy as np
+import soundfile as sf
 from PIL import Image, ImageDraw, ImageOps
 
 import mv
@@ -62,6 +65,9 @@ def fuss(im, s, art):
     g = max(12, min(b, h) // 30)
     d = ImageDraw.Draw(im, "RGBA")
     d.rectangle([0, h - 2 * g, b, h], fill=(0, 0, 0, 170))
+    if s["dialog"]:
+        text = "\n".join(t for z in s["dialog"] for t in textwrap.wrap(f"{z['figur']}: {z['text']}", 58))
+        d.multiline_text((b / 2, h - 2.6 * g), text, font=schrift(int(g * 1.3)), fill="white", stroke_width=2, stroke_fill="black", anchor="md", align="center")
     d.text((g, h - 1.75 * g), f"{s['nr']}   {mv.tc(s['start'])}–{mv.tc(s['ende'])}   {art}", font=schrift(g), fill="white")
 
 
@@ -90,10 +96,25 @@ def bauen(auftrag):
         mv.fehler(f"{s['nr']}: {datei.name if datei else 'Tafel'} lässt sich nicht umwandeln: {r.stderr.strip()[-300:]}")
 
 
+def filmton(liste, dauer, ziel):
+    """Tonspur eines Kurzfilms: je Teil der Clipton oder die Probestimme an der Stelle des Shots, sonst Stille."""
+    sr, bild = 48000, 0
+    y = np.zeros((round(dauer * sr) + sr, 2), np.float32)
+    for s, (art, datei, ab, n), _, _ in liste:
+        probe = mv.ROOT / f"Ton/probe/{s['nr']}.wav"
+        quelle, von = (datei, ab) if art == "Clip" else (probe, 0) if probe.exists() else (None, 0)
+        if quelle:
+            r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{von:.3f}", "-t", f"{n / FPS:.4f}", "-i", str(quelle), "-vn", "-ar", str(sr), "-ac", "2", "-f", "f32le", "-"], capture_output=True)
+            x, a = np.frombuffer(r.stdout, np.float32).reshape(-1, 2), round(bild / FPS * sr)
+            y[a:a + len(x)] += x
+        bild += n
+    sf.write(ziel, y[:round(dauer * sr)], sr)
+
+
 def main():
     k, status = mv.konfig(), mv.lies_json("Drehbuch/status.json", pflicht=False, sonst={})
     groesse = (1280, 720) if k["clip"]["breite"] >= k["clip"]["hoehe"] else (720, 1280)
-    mix, liste, art = mv.projektdatei(k["song"]["mix"], "song.mix"), [], {}
+    mix, liste, art, ab = None if mv.film(k) else mv.projektdatei(k["song"]["mix"], "song.mix"), [], {}, max(0, k["song"]["mix_versatz_s"])
     ziel = mv.ROOT / ZIEL
     with tempfile.TemporaryDirectory(prefix="animatic_") as t:
         for s in mv.shots():
@@ -102,10 +123,13 @@ def main():
                 art.setdefault(s["nr"], x[0])
         with ThreadPoolExecutor(3) as pool:
             list(pool.map(bauen, liste))
+        if not mix:
+            mix, ab = Path(t) / "ton.wav", 0
+            filmton(liste, mv.gesamtdauer(k), mix)
         folge = Path(t) / "liste.txt"
         folge.write_text("".join(f"file '{a[3].name}'\n" for a in liste), encoding="utf-8")
-        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-i", str(folge), "-ss", f"{max(0, k['song']['mix_versatz_s']):.3f}", "-i", str(mix), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac",
-                            "-b:a", "192k", "-t", f"{mv.songdauer(k):.3f}", "-movflags", "+faststart", str(ziel)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-i", str(folge), "-ss", f"{ab:.3f}", "-i", str(mix), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac",
+                            "-b:a", "192k", "-t", f"{mv.gesamtdauer(k):.3f}", "-movflags", "+faststart", str(ziel)], capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode:
             mv.fehler(f"{ZIEL} lässt sich nicht schreiben (noch im Player offen?): {r.stderr.strip()[-300:]}")
     print(f"{ZIEL}: {len(art)} Shots, " + ", ".join(f"{n}× {a}" for a, n in Counter(art.values()).most_common()))

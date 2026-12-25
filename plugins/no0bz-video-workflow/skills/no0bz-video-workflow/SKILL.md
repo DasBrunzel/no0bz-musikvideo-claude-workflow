@@ -1,13 +1,13 @@
 ---
 name: "no0bz-video-workflow"
-description: "Workflow von no0bz für KI-Videos, bisher vor allem Musikvideos (Beta). Nur nutzen, wenn no0bz-video-workflow ausdrücklich genannt wird oder das Projekt schon damit angelegt wurde (projekt.json und _tools/scripts/mv.py vorhanden). Ablauf: Song-Analyse, Konzept, Storyboard, Set-Layout, Bildprompts mit Checkliste, Video-Prompts, Clip-Abnahme, Schnitt, Doku. Deckt neue Projekte und jede Phase darin ab, auch das Anlegen oder Überarbeiten von Bildprompt-Dokumenten für Figuren, Sets, Requisiten und Startbilder."
+description: "Workflow von no0bz für KI-Musikvideos und KI-Kurzfilme (Beta). Nur nutzen, wenn no0bz-video-workflow ausdrücklich genannt wird oder das Projekt schon damit angelegt wurde (projekt.json und _tools/scripts/mv.py vorhanden). Ablauf: Song-Analyse oder Drehbuch, Konzept, Storyboard, Set-Layout, Bildprompts mit Checkliste, Video-Prompts, Clip-Abnahme, Schnitt, Ton, Doku. Deckt neue Projekte und jede Phase darin ab, auch das Anlegen oder Überarbeiten von Bildprompt-Dokumenten für Figuren, Sets, Requisiten und Startbilder."
 ---
 
 # no0bz Video-Workflow (Beta)
 
 In die `CLAUDE.md` jedes Projekts gehört die Zeile „Skill: no0bz-video-workflow“, damit neue Chats denselben Skill benutzen.
 
-**Umfang:** Ausgearbeitet ist der Ablauf für Musikvideos. Ein eigener Ablauf für Kurzfilme (Drehbuch, Dialog, Geräusche) fehlt noch. Bei einem Kurzfilm das dem Nutzer zuerst sagen. Set-Layout, Bildprompts, Checkliste, Clip-Prüfung und Farbe lassen sich übernehmen; Song-Analyse, Raster und Storyboard-Skript setzen einen Song voraus.
+**Zwei Arten:** Musikvideo und Kurzfilm. Dieser Text beschreibt das Musikvideo. **Beim Kurzfilm zuerst `references/kurzfilm.md` lesen**: Dort steht, welche Phasen anders laufen. Alles andere gilt für beide. Der Kurzfilm-Modus ist neu und noch mit keinem echten Film durchgespielt, das dem Nutzer am Anfang sagen.
 
 Abgeleitet aus zwei Beispielprojekten: einem deutschen Pop-Song (zwei Sänger-Figuren, Tierschutz-Story) und „The Lonely Banjo Man“ (Swamp-Tech-House, Filzpuppe). Der Ablauf gilt für jede Musikrichtung und jede Figurenart. Was je Projekt anders ist, wird am Anfang in Schritt 0 festgelegt und in `CLAUDE.md` des Projekts notiert. Die Skripte in `scripts/` sind fertige Werkzeuge ohne Projektdaten (Übersicht: `scripts/README.md`). Alles, was zum Projekt gehört, steht in `projekt.json` und wenigen JSON-Dateien. Skripte nicht umschreiben, sondern die Daten pflegen.
 
@@ -35,6 +35,8 @@ Abgeleitet aus zwei Beispielprojekten: einem deutschen Pop-Song (zwei Sänger-Fi
 ## Schritt 0: Projektparameter festlegen (anpassen an Song, Figuren, Modell)
 
 Vor allem anderen mit dem Nutzer klären und in `projekt.json` und `CLAUDE.md` eintragen:
+
+**Art:** Musikvideo oder Kurzfilm? Steht in `projekt.json` als `art`. Beim Kurzfilm entfällt der Block „Song“, dafür kommen Geschichte, Sprache des Dialogs und Stimmen dazu.
 
 **Song**
 - Tempo fest (Elektro, Pop, Rock mit Click) → **Taktraster**: Shots in ganzen Takten, Phrasen von 4/8 Takten.
@@ -64,7 +66,7 @@ Alle Werte stehen maschinenlesbar in **`projekt.json`** (Song, Raster, Clip, Fig
 
 ## Projektstruktur
 
-`python scripts/projekt_anlegen.py <Ordner> "<Titel>" [--fps 24|48]` legt alles an und überschreibt nichts.
+`python scripts/projekt_anlegen.py <Ordner> "<Titel>" [--fps 24|48] [--kurzfilm]` legt alles an und überschreibt nichts.
 
 ```
 projekt.json              alle Projektdaten für die Skripte
@@ -288,8 +290,9 @@ Vollständige Erklärung (Felder, Prompt-Block, Regeln): `references/bildprompt-
 **Anlegen:** `scripts/bildprompts.py neu <id> …`, Ablage in `Bildprompts/{figuren,props,sets,startbilder}/`, Dateiname = `id` + `.md`. Figurnamen vorher in `projekt.json` festlegen, die Bilddateien beginnen mit diesem Namen (`LISA_portrait.png`).
 
 ## Start eines neuen Projekts
+0. Fragen: Musikvideo oder Kurzfilm? Beim Kurzfilm statt Song und Höreindruck nach der Geschichte fragen.
 1. Bestand aufnehmen (Song, Stems, Lyrics, Figurenbilder) und fragen, was fehlt. Den Nutzer um den Gemini-Höreindruck bitten (Prompt in Phase 1a).
-2. `projekt_anlegen.py` ausführen, Dateien einsortieren.
+2. `projekt_anlegen.py` ausführen (Kurzfilm: mit `--kurzfilm`), Dateien einsortieren.
 3. Schritt 0 mit dem Nutzer klären und `projekt.json` füllen.
 4. `CLAUDE.md` und `WEBSITE-DOKU.md` anlegen, dann Phase 1.
 

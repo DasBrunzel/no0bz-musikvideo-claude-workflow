@@ -16,6 +16,7 @@ for _s in (sys.stdout, sys.stderr):
 
 VORGABEN = {
     "titel": "Musikvideo",
+    "art": "musikvideo",
     "sprache": "de",
     "song": {"mix": None, "stems_ordner": None, "gesang": None, "drums": None, "dauer_s": None, "mix_versatz_s": 0.0},
     "raster": {"art": "phrasen", "bpm": None, "offset_s": 0.0, "schlaege": 4},
@@ -27,6 +28,7 @@ VORGABEN = {
     "writer": {"url": "http://127.0.0.1:8765/h3studio", "modell": None, "thinking": True},
     "prompt": {"verbotsliste": True},
     "lizenzen": [],
+    "sprechen": {"start_s": .5, "wort_s": .28, "wechsel_s": 1.2, "ende_s": 1.0},
     "whisper": {"modell": "large-v3", "geraet": "cpu"},
 }
 
@@ -43,6 +45,8 @@ NICHT_FLACH = ["cinematic", "dramatic", "hdr", "8k", "film grain", "teal and ora
                "colour graded", "lens flare", "bloom", "oversaturated", "vibrant", "crushed blacks",
                "log footage", "s-log", "c-log", "v-log"]
 
+# Dialogsprachen, die MiniMax H3 laut Modellkarte stabil unterstützt
+SPRACHEN = {"ar": "Arabic", "zh": "Chinese", "en": "English", "fr": "French", "de": "German", "it": "Italian", "ja": "Japanese", "ko": "Korean", "pt": "Portuguese", "ru": "Russian", "es": "Spanish"}
 CLIP_ENDUNGEN = (".mp4", ".mov")
 
 
@@ -106,6 +110,8 @@ def konfig():
     for name, vor in VORGABEN.items():
         wert = k.get(name, vor)
         aus[name] = {**vor, **wert} if isinstance(vor, dict) and isinstance(wert, dict) else wert
+    if aus["art"] not in ("musikvideo", "kurzfilm"):
+        fehler("projekt.json: art muss „musikvideo“ oder „kurzfilm“ sein")
     if aus["raster"]["art"] not in ("takt", "phrasen"):
         fehler("projekt.json: raster.art muss „takt“ oder „phrasen“ sein")
     if aus["raster"]["art"] == "takt" and not aus["raster"]["bpm"]:
@@ -132,6 +138,33 @@ def dauer(datei):
     return float(r.stdout.strip())
 
 
+def film(k):
+    """Kurzfilm: kein Song, die Zeit kommt aus den Shots, der Ton aus den Clips."""
+    return k["art"] == "kurzfilm"
+
+
+def gesamtdauer(k):
+    return shots()[-1]["ende"] if film(k) else songdauer(k)
+
+
+def sprecher(s, sichtbar=False):
+    """Sprechende Figuren in der Reihenfolge ihrer ersten Zeile. Daraus werden (S1), (S2) …"""
+    return list(dict.fromkeys(z["figur"] for z in s.get("dialog") or [] if not (sichtbar and z.get("off"))))
+
+
+def sprechdauer(k, zeilen):
+    """Geschätzte Cliplänge für Dialog. Die Werte stehen in projekt.json unter „sprechen“ und werden im Pilot nachgestellt."""
+    w, wechsel = k["sprechen"], sum(a["figur"] != b["figur"] for a, b in zip(zeilen, zeilen[1:]))
+    return round(w["start_s"] + w["wort_s"] * sum(len(z["text"].split()) for z in zeilen) + w["wechsel_s"] * wechsel + w["ende_s"], 2)
+
+
+def tonspuren(k, s):
+    """Audiodateien eines Clips in Ladereihenfolge. Musikvideo: der Schnitt aus dem Song. Kurzfilm: je Sprecher die Stimmprobe."""
+    if not film(k):
+        return [s["audio"]]
+    return [d for f in sprecher(s) if (d := (k["figuren"][f].get("stimme") or {}).get("datei"))]
+
+
 def songdauer(k):
     return k["song"]["dauer_s"] or dauer(projektdatei(k["song"]["mix"], "song.mix"))
 
@@ -155,7 +188,8 @@ def tc(t):
 
 
 def shots():
-    return lies_json("Storyboard/storyboard.json")["shots"]
+    # Storyboards aus der Zeit vor dem Kurzfilm-Modus haben diese Felder noch nicht
+    return [{"dialog": [], "geraeusche": "", **s} for s in lies_json("Storyboard/storyboard.json")["shots"]]
 
 
 def bilddatei(k, name):

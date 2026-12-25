@@ -1,10 +1,10 @@
 # no0bz Video-Workflow
 
-Ein Claude-Skill für **KI-Musikvideos** von der Song-Analyse bis zum Schnitt. Er führt dich Phase für Phase durch die Produktion: Claude analysiert, plant und schreibt die Prompts, du bedienst Bild-KI, Video-KI und Schnittprogramm und gibst jede Phase frei.
+Ein Claude-Skill für **KI-Musikvideos und KI-Kurzfilme**, von der ersten Idee bis zum Schnitt. Er führt dich Phase für Phase durch die Produktion: Claude analysiert, plant und schreibt die Prompts, du bedienst Bild-KI, Video-KI und Schnittprogramm und gibst jede Phase frei.
 
 Der Skill ist auf Deutsch. Bild- und Video-Prompts darin sind englisch. Er gilt für jede Musikrichtung und jede Figurenart (Puppe, Mensch, Tier, Cartoon). Entstanden ist er aus zwei echten Projekten: einem deutschen Pop-Song mit zwei Sänger-Figuren und „The Lonely Banjo Man“ (Swamp-Tech-House, Filzpuppe).
 
-**Stand: Beta.** Ausgearbeitet ist der Ablauf für Musikvideos. Ein eigener Ablauf für Kurzfilme ist geplant und fehlt noch.
+**Stand: Beta.** Der Ablauf für Musikvideos stammt aus echten Projekten. Der Kurzfilm-Modus ist neu und noch mit keinem echten Film durchgespielt.
 
 Dieses Projekt hieß früher `no0bz-musikvideo-claude-workflow`. Die alte Fassung `ki-musikvideo` 1.1.0 liegt weiter unter dem [Tag v1.1.0](https://github.com/DasBrunzel/no0bz-video-workflow/tree/v1.1.0). Wer sie von hier installiert hatte, installiert das Plugin einmal unter dem neuen Namen.
 
@@ -35,6 +35,19 @@ Nach jeder Phase gibst **du** frei (Konzept, Storyboard mit Animatic, Set-Layout
 - **Erst das ganze Video, dann die Details.** Ein Animatic zeigt den kompletten Song mit Texttafeln, Skizzen und später echten Clips. Langweilige Stellen fallen auf, solange sie nichts kosten.
 - **Testen statt glauben.** Im Pilot werden Einstellungen mit gleichem Seed verglichen. Ein Protokoll liest Seed, Modell und Schritte direkt aus den Clips.
 - **Fertige Skripte.** Die Projektdaten stehen in `projekt.json`, die Skripte bleiben unverändert.
+
+## Kurzfilm statt Musikvideo
+
+Sag am Anfang einfach, dass es ein Kurzfilm wird. Dann ändert sich das hier:
+
+- **Geschichte statt Song:** Logline, letztes Bild, Szenen und Dialog kommen zuerst.
+- **Dialog im Storyboard:** Jede Zeile steht wörtlich im Shot. Das Skript schätzt, ob sie in den Clip passt.
+- **Animatic mit Probestimmen:** Du sprichst die Zeilen grob ein und hörst den ganzen Film, bevor Bilder entstehen.
+- **Feste Stimmen:** Jede Figur bekommt eine kurze Stimmprobe, damit sie in allen Clips gleich klingt.
+- **Dialog-Prüfung:** Whisper hört die fertigen Clips ab und meldet fehlende oder erfundene Wörter.
+- **Ton:** Ein Tonplan für Raumton, Geräusche und Musik in DaVinci Resolve.
+
+Alles dazu steht in [references/kurzfilm.md](plugins/no0bz-video-workflow/skills/no0bz-video-workflow/references/kurzfilm.md).
 
 ## Wer macht was?
 
@@ -113,10 +126,11 @@ plugins/no0bz-video-workflow/
   skills/no0bz-video-workflow/
     SKILL.md                               der Skill
     references/                            Vorlagen für die Bildprompt-Dokumente (Figur, Prop, Set, Startbild),
-                                           Set-Layout, Postproduktion, Checkliste, Sichtungsseite, Beispiele
-    scripts/                               Werkzeuge für alle Phasen, Projektvorlage in vorlagen/
+                                           Kurzfilm, Set-Layout, Postproduktion, Checkliste, Sichtungsseite, Beispiele
+    scripts/                               Werkzeuge für alle Phasen, Projektvorlagen in vorlagen/ und vorlagen_kurzfilm/
 tools/build_zip.py                         baut das ZIP für claude.ai
-tools/test_skill.py                        testet alle Skripte an einem erfundenen Projekt
+tools/test_skill.py                        testet alle Skripte an einem erfundenen Musikvideo
+tools/test_kurzfilm.py                     dasselbe für einen Kurzfilm ohne Song, mit --whisper auch die Dialog-Prüfung
 ```
 
 ## Pflege
@@ -124,7 +138,7 @@ tools/test_skill.py                        testet alle Skripte an einem erfunden
 - Bei jeder Änderung die Version in `plugins/no0bz-video-workflow/.claude-plugin/plugin.json` erhöhen.
 - Die `SKILL.md` ist die Quelle der Wahrheit. Änderungen dort machen und committen, danach das ZIP neu bauen.
 - Verweise in der `SKILL.md` sind relativ (`references/…`, `scripts/…`). Keine festen Laufwerkspfade eintragen.
-- In die Skripte gehören keine Projektdaten. Nach jeder Änderung `python tools/test_skill.py` ausführen (unter einer Minute).
+- In die Skripte gehören keine Projektdaten. Nach jeder Änderung `python tools/test_skill.py` und `python tools/test_kurzfilm.py` ausführen (je unter einer Minute).
 - Keine privaten Daten (Adressen, Zugangsdaten, lokale Pfade) ins Repo.
 
 ## Neu in 2.0
@@ -137,6 +151,7 @@ tools/test_skill.py                        testet alle Skripte an einem erfunden
 - Pilot-Vergleiche: Tonsperre, Prompt ohne Verbote, Rendergröße, Ruckeln in festem Takt
 - Render-Protokoll aus den Metadaten der Clips
 - Anleitung für DaVinci Resolve, Messung der Exportdatei, Checkliste vor dem Veröffentlichen, Lizenzfelder
+- Kurzfilm-Modus mit Drehbuch, Dialog, Stimmproben, Dialog-Prüfung und Tonplan
 - Entfernt: die Prompt-Bauer mit den Daten aus „The Lonely Banjo Man“. Sie stehen noch unter dem Tag v1.1.0.
 
 Ein laufendes Projekt mit den alten Skripten arbeitet unverändert weiter, denn die Skripte liegen als Kopie im Projekt.
