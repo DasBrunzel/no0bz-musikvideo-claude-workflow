@@ -1,0 +1,26 @@
+{
+ "titel": "{{TITEL}}",
+ "sprache": "de",
+ "song": {
+  "mix": null,
+  "stems_ordner": null,
+  "gesang": null,
+  "drums": null,
+  "dauer_s": null,
+  "mix_versatz_s": 0.0
+ },
+ "raster": {"art": "phrasen", "bpm": null, "offset_s": 0.0, "schlaege": 4},
+ "clip": {"laenge_s": 10.0, "reserve_s": 1.0, "zugabe_s": null, "min_s": 5.0, "fps": 48, "fps_modell": 24, "breite": 1920, "hoehe": 1080, "roh_groesse": null, "max_bilder": 9},
+ "figuren": {},
+ "stil": "",
+ "look": {"flach": true},
+ "ordner": {"figuren": "Charaktere", "bilder": "Referenzbilder"},
+ "writer": {"url": "http://127.0.0.1:8765/h3studio", "modell": null, "thinking": true},
+ "prompt": {"verbotsliste": true},
+ "lizenzen": [
+  {"fuer": "Video-KI", "name": null, "fassung": null, "link": null, "gilt_in_meinem_land": null, "veroeffentlichen": null, "geld_verdienen": null, "geprueft_am": null},
+  {"fuer": "Bild-KI", "name": null, "fassung": null, "link": null, "gilt_in_meinem_land": null, "veroeffentlichen": null, "geld_verdienen": null, "geprueft_am": null},
+  {"fuer": "Musik", "name": null, "fassung": null, "link": null, "gilt_in_meinem_land": null, "veroeffentlichen": null, "geld_verdienen": null, "geprueft_am": null}
+ ],
+ "whisper": {"modell": "large-v3", "geraet": "cpu"}
+}

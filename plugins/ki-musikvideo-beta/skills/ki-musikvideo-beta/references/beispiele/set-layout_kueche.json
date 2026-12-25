@@ -1,0 +1,137 @@
+{
+ "id": "kueche",
+ "name": "Küche",
+ "raum": {
+  "b": 4.6,
+  "t": 4.2,
+  "h": 2.6,
+  "boden": "#9a8b78",
+  "wand": "#aeb3a6"
+ },
+ "objekte": [
+  {
+   "id": "herd",
+   "name": "Herd",
+   "x": 1.1,
+   "z": 0.35,
+   "b": 0.9,
+   "h": 0.9,
+   "t": 0.6,
+   "farbe": "#4d5357",
+   "aussehen": "schwarzer Gusseisenherd"
+  },
+  {
+   "id": "topf",
+   "name": "Topf",
+   "form": "zylinder",
+   "x": 1.0,
+   "y": 0.9,
+   "z": 0.35,
+   "b": 0.34,
+   "h": 0.28,
+   "farbe": "#b86f3a"
+  },
+  {
+   "id": "fenster",
+   "name": "Fenster",
+   "x": 3.1,
+   "y": 1.0,
+   "z": 0.03,
+   "b": 1.1,
+   "h": 1.1,
+   "t": 0.05,
+   "farbe": "#a9c4d6"
+  },
+  {
+   "id": "tisch",
+   "name": "Tisch",
+   "form": "tisch",
+   "x": 3.0,
+   "z": 2.1,
+   "b": 1.5,
+   "h": 0.76,
+   "t": 0.9,
+   "farbe": "#8c5f38"
+  },
+  {
+   "id": "stuhl",
+   "name": "Stuhl",
+   "form": "stuhl",
+   "x": 3.0,
+   "z": 1.35,
+   "b": 0.45,
+   "h": 0.95,
+   "t": 0.45,
+   "farbe": "#a33b2e"
+  }
+ ],
+ "kameras": {
+  "SET_kueche": {
+   "pos": [
+    2.3,
+    1.6,
+    6
+   ],
+   "ziel": [
+    2.3,
+    1,
+    1
+   ],
+   "winkel": 55,
+   "sichtbar": [
+    "herd",
+    "topf",
+    "tisch"
+   ]
+  },
+  "SET_kueche_herd": {
+   "pos": [
+    1.9,
+    1.5,
+    2.6
+   ],
+   "ziel": [
+    1,
+    1,
+    0.3
+   ],
+   "winkel": 52,
+   "sichtbar": [
+    "topf"
+   ],
+   "unsichtbar": [
+    "tisch"
+   ]
+  },
+  "S02": {
+   "pos": [
+    2.3,
+    1.5,
+    4.9
+   ],
+   "ziel": [
+    2.4,
+    0.95,
+    1
+   ],
+   "winkel": 52,
+   "sichtbar": [
+    "lisa"
+   ],
+   "zusatz": [
+    {
+     "id": "lisa",
+     "name": "Lisa",
+     "form": "figur",
+     "x": 3,
+     "z": 1.38,
+     "haltung": "sitzt",
+     "h": 1.6
+    }
+   ]
+  }
+ },
+ "regeln": [
+  "Auf dem Herd steht genau ein Topf."
+ ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "ki-musikvideo-beta",
+  "description": "BETA des Skills ki-musikvideo. Nur nutzen, wenn ausdrücklich die Beta oder „ki-musikvideo-beta“ genannt wird oder das Projekt schon mit der Beta angelegt wurde (projekt.json und _tools/scripts/mv.py vorhanden). Sonst gilt ki-musikvideo. Workflow für KI-Musikvideos jeder Musikrichtung: Song-Analyse, Konzept, Storyboard, Set-Layout, Bildprompts mit Checkliste, Video-Prompts, Clip-Abnahme, Schnitt, Doku. Nutzen bei neuem Musikvideo-Projekt oder jeder Phase darin, auch beim Anlegen oder Überarbeiten von Bildprompt-Dokumenten für Figuren, Sets, Requisiten und Startbilder.",
+  "version": "2.0.0-beta.1",
+  "author": {
+    "name": "DasBrunzel"
+  },
+  "repository": "https://github.com/DasBrunzel/no0bz-musikvideo-claude-workflow"
+}

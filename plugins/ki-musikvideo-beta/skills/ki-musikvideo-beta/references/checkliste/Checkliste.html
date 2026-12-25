@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bild-Checkliste</title>
+<link rel="icon" href="data:,">
+<style>
+/* Neutralgrau wie in einem Farbraum, damit die Bilder richtig beurteilt werden. Farbe trägt nur den Zustand: Klebeband. */
+:root{color-scheme:light dark;
+  --wand:#c9cccd; --tisch:#dfe1e2; --blatt:#f2f3f3; --tinte:#1b2023; --leise:#4d565b; --linie:#a9aeb1;
+  --blau:#1b559c; --gelb:#f0c22b; --gruen:#1d7347; --rot:#b22b3f; --aufblau:#fff;
+  --schild:"Bahnschrift","DIN Alternate","Arial Narrow",sans-serif; --text:"Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --wand:#3a3e40; --tisch:#474b4e; --blatt:#54595c; --tinte:#f3f4f4; --leise:#ced2d4; --linie:#73797d;
+  --blau:#a9cdf6; --gelb:#f0c22b; --gruen:#8fdcb2; --rot:#ffb0b8; --aufblau:#14202c;
+}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--wand);color:var(--tinte);font:16px/1.5 var(--text);display:grid;grid-template:auto 1fr/minmax(250px,340px) 1fr}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blau);outline-offset:2px}
+h1,h2,h3{font-family:var(--schild);font-weight:600;margin:0;line-height:1.15}
+[hidden]{display:none!important}
+
+.kopf{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px 24px;background:var(--tisch)}
+.kopf h1{font-size:22px}
+.stand{flex:1;min-width:200px;color:var(--leise)}
+.knopf{background:none;border:1.5px solid var(--leise);border-radius:4px;padding:6px 14px}
+.knopf:hover{background:var(--blatt)}
+.knopf.haupt{background:var(--blau);border-color:var(--blau);color:var(--aufblau);font-weight:600}
+.knopf.haupt:hover{filter:brightness(1.1)}
+.knopf[aria-pressed=true]{background:var(--blau);border-color:var(--blau);color:var(--aufblau)}
+.textknopf{background:none;border:0;padding:2px 0;color:var(--blau);text-decoration:underline;text-underline-offset:3px;text-align:left}
+
+/* Bilderwand: jedes geplante Bild hängt schon als leerer Rahmen im richtigen Format da */
+.wand{overflow:auto;padding:16px 14px 40px 24px}
+.wand h2{font-size:17px;margin:18px 0 8px}
+.wand h2:first-child{margin-top:0}
+.reihe{display:flex;flex-wrap:wrap;gap:8px}
+.rahmen{position:relative;height:66px;padding:0;border:1.5px dashed var(--leise);border-radius:2px;background:none;overflow:hidden}
+.rahmen img{width:100%;height:100%;object-fit:cover;display:block}
+.rahmen.da{border-style:solid;border-color:var(--linie)}
+.rahmen .nr{position:absolute;left:0;bottom:0;padding:0 5px;font:600 14px/19px var(--schild);background:var(--blatt);color:var(--tinte)}
+.rahmen.abgenommen .nr{background:var(--gruen);color:var(--blatt)}
+.rahmen.nachbessern .nr{background:var(--rot);color:var(--blatt)}
+.rahmen.generiert .nr{background:var(--gelb);color:#1b2023}
+.rahmen[aria-current=true]{outline:4px solid var(--blau);outline-offset:1px}
+.legende{margin:22px 0 0;padding:0;list-style:none;font-size:14px;color:var(--leise);display:grid;gap:4px}
+.legende i{display:inline-block;width:22px;height:12px;margin-right:8px;border:1.5px solid transparent;vertical-align:-1px}
+
+/* Arbeitstisch: genau ein Bild */
+.arbeit{overflow:auto;background:var(--tisch);padding:26px clamp(18px,3vw,48px) 80px}
+.titel{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin-bottom:4px}
+.titel h2{font-size:clamp(26px,3vw,38px)}
+.zweck{max-width:72ch;margin:0 0 20px;color:var(--leise)}
+.zwei{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px 40px;align-items:start}
+.ablage{position:sticky;top:0}
+.feld{position:relative;display:grid;place-items:center;width:100%;border:2px dashed var(--leise);background:var(--wand);padding:0;max-height:66vh;margin:0 auto;overflow:hidden}
+.feld.da{border-style:solid;border-color:var(--linie)}
+.feld.ziel{border-color:var(--blau);border-style:solid;box-shadow:inset 0 0 0 4px var(--blau)}
+.feld img{width:100%;height:100%;object-fit:contain;display:block}
+.feld p{margin:0;padding:20px;text-align:center;max-width:38ch}
+.feld strong{font:600 20px/1.25 var(--schild);display:block;margin-bottom:4px}
+.band{position:absolute;top:16px;left:-8px;padding:3px 22px 3px 18px;font:600 17px/1.4 var(--schild);background:var(--gelb);color:#1b2023;transform:rotate(-3deg);clip-path:polygon(0 0,98% 0,100% 20%,98% 40%,100% 60%,98% 80%,100% 100%,0 100%,2% 75%,0 50%,2% 25%)}
+.band.abgenommen{background:#1d7347;color:#fff}.band.nachbessern{background:#b22b3f;color:#fff}
+.unter{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:10px;font-size:15px;color:var(--leise)}
+.unter code,.hoch code{font:inherit;color:var(--tinte);overflow-wrap:anywhere}
+.schritte{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;gap:26px}
+.schritte>li{counter-increment:s;position:relative;padding-left:44px}
+.schritte>li::before{content:counter(s);position:absolute;left:0;top:-3px;font:600 28px/1.1 var(--schild);color:var(--blau)}
+.schritte h3{font-size:20px;margin-bottom:8px}
+.schritte p{margin:0 0 8px;max-width:65ch}
+.hoch{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.hoch li{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start}
+.mini{width:96px;height:58px;background:var(--wand);border:1px solid var(--linie);display:grid;place-items:center;overflow:hidden;font:600 20px var(--schild)}
+.mini img{width:100%;height:100%;object-fit:contain}
+.hoch small{display:block;font-size:14px;line-height:1.4;color:var(--leise)}
+.fehlt{color:var(--rot);font-weight:600}
+.prompt{background:var(--blatt);padding:12px 14px;max-height:230px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;margin:10px 0 0;border-left:4px solid var(--linie)}
+.check{display:flex;gap:10px;padding:4px 0;cursor:pointer;max-width:65ch}
+.check input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--blau)}
+.knoepfe{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+textarea{width:100%;min-height:74px;background:var(--blatt);border:1.5px solid var(--linie);border-radius:4px;padding:8px 10px;resize:vertical}
+label.notiz{display:block;margin-top:14px;font-weight:600}
+details{margin-top:12px}summary{cursor:pointer;color:var(--blau)}
+.hinweis{background:var(--gelb);color:#1b2023;padding:8px 14px;margin:0 0 18px;max-width:80ch}
+.hinweis .textknopf{color:inherit}
+.weiter{display:flex;justify-content:space-between;gap:10px;margin-top:34px}
+.meldung{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1b2023;color:#fff;padding:10px 18px;border-radius:4px;max-width:min(90vw,60ch);z-index:5}
+@media (max-width:1100px){.zwei{grid-template-columns:1fr}.ablage{position:static}}
+@media (max-width:760px){
+  body{display:block;height:auto}.wand{padding:12px 18px;overflow-x:auto}.wand h2{display:none}.legende{display:none}
+  #gruppen{display:flex;gap:8px;width:max-content}.reihe{flex-wrap:nowrap}.kopf{padding:12px 18px}.kopf h1{width:100%}
+}
+@media print{.wand,.kopf .knopf,.knoepfe,.weiter{display:none}body{display:block}.prompt{max-height:none}}
+</style>
+</head>
+<body>
+<header class="kopf">
+  <h1 id="projekt"></h1>
+  <div class="stand" id="stand" aria-live="polite"></div>
+  <button class="knopf" id="ordner"></button>
+  <button class="knopf" id="naechstes">Nächstes offenes Bild</button>
+  <button class="knopf" id="sichern">Stand speichern</button>
+  <button class="knopf" id="laden">Stand laden</button>
+  <input type="file" id="standdatei" accept=".json" hidden>
+</header>
+<nav class="wand" aria-label="Alle Bilder"><div id="gruppen"></div>
+  <ul class="legende">
+    <li><i style="border:1.5px dashed var(--leise)"></i>noch kein Bild</li>
+    <li><i style="background:var(--gelb)"></i>Bild da, noch prüfen</li>
+    <li><i style="background:var(--rot)"></i>nachbessern</li>
+    <li><i style="background:var(--gruen)"></i>abgenommen</li>
+  </ul>
+</nav>
+<main class="arbeit" id="arbeit" tabindex="-1"></main>
+<div class="meldung" id="meldung" role="status" hidden></div>
+<input type="file" id="bilddatei" accept="image/*" hidden>
+<script id="daten" type="application/json">/*DATEN*/</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("daten").textContent), S = D.schritte, $ = id => document.getElementById(id);
+const KEY = "ki-musikvideo-checkliste:" + D.titel, STANDDATEI = "stand.json";
+const TYP = {figur: "Figuren", prop: "Requisiten", set: "Sets", startbild: "Startbilder"};
+const WORT = {offen: "noch kein Bild", generiert: "Bild prüfen", nachbessern: "nachbessern", abgenommen: "abgenommen"};
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const nachDatei = Object.fromEntries(S.map(s => [s.datei, s]));
+let stand = {}, wurzel = null, merk = null, akt = 0, urls = {}, da = {}, uhr = 0;
+try { stand = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+
+// ---------- Zustand
+const st = s => stand[s.id] || {status: "offen", checks: [], notiz: "", t: 0};
+const status = s => { const x = st(s).status; return x === "offen" && da[s.datei] ? "generiert" : x; };
+const geaendert = s => st(s).status === "abgenommen" && st(s).prompt && st(s).prompt !== s.hash;
+function setze(s, neu) { stand[s.id] = {...st(s), ...neu, t: Date.now()}; speichern(); }
+function speichern() {
+  try { localStorage.setItem(KEY, JSON.stringify(stand)); } catch (e) { melde("Der Browser kann den Stand nicht merken. Bitte „Stand speichern“ benutzen."); }
+  if (wurzel) { clearTimeout(uhr); uhr = setTimeout(() => standSchreiben().catch(verloren), 400); }
+}
+function mische(fremd) {
+  let neu = false;
+  for (const [id, x] of Object.entries(fremd || {})) if (x && typeof x === "object" && x.t > (stand[id]?.t || 0) && x.status in WORT) {
+    stand[id] = {status: x.status, checks: Array.isArray(x.checks) ? x.checks.map(Boolean) : [], notiz: String(x.notiz || ""), prompt: x.prompt || null, t: x.t}; neu = true;
+  }
+  return neu;
+}
+function melde(t) { const m = $("meldung"); m.textContent = t; m.hidden = false; clearTimeout(melde.u); melde.u = setTimeout(() => m.hidden = true, 5000); }
+
+// ---------- Projektordner
+const idb = f => new Promise((ok, nein) => {
+  const r = indexedDB.open("ki-musikvideo", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("ordner");
+  r.onerror = () => nein(r.error);
+  r.onsuccess = () => { const q = f(r.result.transaction("ordner", "readwrite").objectStore("ordner")); q.onsuccess = () => ok(q.result); q.onerror = () => nein(q.error); };
+});
+async function verz(pfad, anlegen) { let d = wurzel; for (const t of pfad.split("/").filter(Boolean)) d = await d.getDirectoryHandle(t, {create: anlegen}); return d; }
+async function lies(pfad) {
+  try { const i = pfad.lastIndexOf("/"); return await (await (await verz(pfad.slice(0, Math.max(i, 0)))).getFileHandle(pfad.slice(i + 1))).getFile(); }
+  catch (e) { if (e.name === "NotFoundError") return null; throw e; }
+}
+async function schreibe(pfad, inhalt) {
+  const i = pfad.lastIndexOf("/"), h = await (await verz(pfad.slice(0, Math.max(i, 0)), true)).getFileHandle(pfad.slice(i + 1), {create: true}), w = await h.createWritable();
+  await w.write(inhalt); await w.close();
+}
+async function standLesen() { const f = await lies("Checkliste/" + STANDDATEI); if (!f) return; let x; try { x = JSON.parse(await f.text()); } catch (e) { return melde("stand.json ist beschädigt und wurde nicht geladen."); } if (mische(x)) localStorage.setItem(KEY, JSON.stringify(stand)); }
+async function standSchreiben() { await standLesen(); await schreibe("Checkliste/" + STANDDATEI, JSON.stringify(stand, null, 1)); }
+async function verbinde(h) {
+  const f = await h.getFileHandle("projekt.json").then(x => x.getFile()).then(x => x.text()).then(t => JSON.parse(t.replace(/^\uFEFF/, ""))).catch(() => null);
+  if (!f) throw Error("In diesem Ordner liegt keine projekt.json. Bitte den Hauptordner des Projekts wählen.");
+  if (f.titel !== D.titel) throw Error("Das ist der Ordner von „" + f.titel + "“. Diese Checkliste gehört zu „" + D.titel + "“.");
+  wurzel = h; merk = null; await standSchreiben(); await scan(); idb(o => o.put(h, KEY)).catch(() => {});
+}
+function verloren() { wurzel = null; melde("Die Verbindung zum Ordner ist abgerissen. Bitte neu verbinden."); kopf(); }
+$("ordner").onclick = async () => {
+  if (!window.showDirectoryPicker) return melde("Dieser Browser kann keine Ordner verbinden. Chrome oder Edge können es.");
+  try {
+    if (merk && await merk.requestPermission({mode: "readwrite"}) === "granted") await verbinde(merk);
+    else await verbinde(await showDirectoryPicker({id: "musikvideo", mode: "readwrite"}));
+    melde("Ordner verbunden. Bilder werden jetzt direkt im Projekt gespeichert."); alles();
+  } catch (e) { if (e.name !== "AbortError") { merk = null; melde(e.message); kopf(); } }
+};
+
+// ---------- Bilder: verbunden aus dem Ordner, sonst über den relativen Pfad neben dieser Seite
+const alleDateien = [...new Set(S.flatMap(s => [s.datei, ...s.inputs.map(e => e.datei)]))];
+async function scan() {
+  let neu = false;
+  await Promise.all(alleDateien.map(async p => {
+    let u = null, z = null;
+    if (wurzel) {
+      const f = await lies(p);
+      if (f) { z = f.lastModified + "/" + f.size; u = urls[p]?.z === z ? urls[p].u : URL.createObjectURL(f); }
+    } else {
+      const v = "../" + p.split("/").map(encodeURIComponent).join("/");
+      if (await new Promise(ok => { const i = new Image(); i.onload = () => ok(1); i.onerror = () => ok(0); i.src = v; })) { u = v; z = "pfad"; }
+    }
+    if ((urls[p]?.z || null) !== z) { if (urls[p]?.u.startsWith("blob:")) URL.revokeObjectURL(urls[p].u); neu = true; if (u) urls[p] = {u, z}; else delete urls[p]; }
+    da[p] = !!u;
+  }));
+  return neu;
+}
+const alsPng = async blob => { const b = await createImageBitmap(blob), c = new OffscreenCanvas(b.width, b.height); c.getContext("2d").drawImage(b, 0, 0); return {b: c.width, h: c.height, png: blob.type === "image/png" ? blob : await c.convertToBlob({type: "image/png"})}; };
+async function ablegen(s, blob) {
+  if (!blob || !blob.type.startsWith("image/")) return melde("Das ist keine Bilddatei. Bitte PNG, JPG oder WebP nehmen.");
+  let x; try { x = await alsPng(blob); } catch (e) { return melde("Das Bild lässt sich nicht öffnen."); }
+  const [fb, fh] = s.format, passt = Math.abs(x.b / x.h / (fb / fh) - 1) < .03;
+  const name = s.datei.split("/").pop(), warn = passt ? "" : " Achtung: Es ist " + x.b + " × " + x.h + ", gebraucht wird " + fb + ":" + fh + ".";
+  if (!wurzel) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(x.png); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    setze(s, {status: "generiert", checks: []}); alles();
+    return melde(name + " heruntergeladen. Lege es in den Ordner " + s.datei.slice(0, s.datei.lastIndexOf("/")) + "." + warn);
+  }
+  try {
+    const alt = await lies(s.datei);
+    if (alt) {
+      const d = new Date(alt.lastModified), z = n => String(n).padStart(2, "0"), i = s.datei.lastIndexOf("/");
+      await schreibe(s.datei.slice(0, i) + "/_alt/" + name.replace(/\.\w+$/, "") + "_" + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + "-" + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + ".png", alt);
+    }
+    await schreibe(s.datei, x.png);
+    setze(s, {status: "generiert", checks: []}); await scan(); alles();
+    melde("Gespeichert als " + name + (alt ? ". Die vorige Fassung liegt in _alt." : ".") + warn);
+  } catch (e) { melde("Speichern hat nicht geklappt: " + e.message); }
+}
+async function kopiere(t, was) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const a = document.createElement("textarea"); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand("copy"); a.remove(); if (!ok) return melde("Kopieren ist gesperrt. Bitte den Text markieren und Strg+C drücken."); }
+  melde(was + " kopiert.");
+}
+async function kopiereBild(p) {
+  try { const f = await lies(p); await navigator.clipboard.write([new ClipboardItem({"image/png": (await alsPng(f)).png})]); melde("Bild kopiert. In Gemini mit Strg+V einfügen."); }
+  catch (e) { melde("Das Bild lässt sich nicht kopieren. Bitte die Datei hochladen."); }
+}
+
+// ---------- Anzeige
+function kopf() {
+  const n = S.filter(s => status(s) === "abgenommen").length, pr = S.filter(s => status(s) === "generiert").length;
+  $("projekt").textContent = "Bilder für „" + D.titel + "“";
+  $("stand").textContent = n + " von " + S.length + " Bildern abgenommen" + (pr ? ", " + pr + (pr === 1 ? " wartet" : " warten") + " auf deine Prüfung" : "");
+  $("ordner").textContent = wurzel ? "Ordner verbunden" : merk ? "Ordner wieder verbinden" : "Projektordner verbinden";
+  $("ordner").classList.toggle("haupt", !wurzel);
+  $("ordner").title = wurzel ? "Bilder und Stand werden im Projekt gespeichert" : "Dann landen Bilder unter dem richtigen Namen im richtigen Ordner";
+}
+function wand() {
+  $("gruppen").innerHTML = Object.entries(TYP).map(([t, name]) => {
+    const r = S.map((s, i) => [s, i]).filter(([s]) => s.typ === t);
+    return r.length ? `<h2>${name}</h2><div class="reihe">` + r.map(([s, i]) => `<button class="rahmen ${status(s)} ${da[s.datei] ? "da" : ""}" style="aspect-ratio:${s.format.join("/")}" data-i="${i}" aria-current="${i === akt}" title="${esc(s.name)}" aria-label="Bild ${i + 1}, ${esc(s.name)}, ${WORT[status(s)]}">${da[s.datei] ? `<img src="${esc(urls[s.datei].u)}" alt="">` : ""}<span class="nr">${i + 1}</span></button>`).join("") + "</div>" : "";
+  }).join("");
+}
+function arbeit() {
+  const s = S[akt], z = status(s), x = st(s), bild = urls[s.datei]?.u;
+  const erst = s.inputs.map(e => nachDatei[e.datei]).filter(v => v && status(v) !== "abgenommen").sort((a, b) => S.indexOf(a) - S.indexOf(b));
+  const hoch = s.inputs.map((e, i) => { const v = nachDatei[e.datei], u = urls[e.datei]?.u; return `<li><div class="mini">${u ? `<img src="${esc(u)}" alt="">` : i + 1}</div><div>Image ${i + 1}: <code>${esc(e.datei.split("/").pop())}</code>
+    <small>${esc(e.rolle)}</small>${u ? wurzel ? `<button class="textknopf" data-bild="${esc(e.datei)}">Bild kopieren</button>` : "" : `<span class="fehlt">Datei fehlt noch</span>`} ${v ? `<button class="textknopf" data-geh="${S.indexOf(v)}">Ansehen: Bild ${S.indexOf(v) + 1} an der Wand</button>` : ""}</div></li>`; }).join("");
+  $("arbeit").innerHTML = `
+    <div class="titel"><h2>Bild ${akt + 1}: ${esc(s.name)}</h2><span>${esc(s.format.join(":"))}${s.clip ? ", Clip " + esc(s.clip) : ""}</span></div>
+    <p class="zweck">${esc(s.zweck)}</p>
+    ${erst.length ? `<p class="hinweis">Zuerst fertig machen: ${erst.map(v => `<button class="textknopf" data-geh="${S.indexOf(v)}">Bild ${S.indexOf(v) + 1}, ${esc(v.name)}</button>`).join(", ")}. Dieses Bild baut darauf auf.</p>` : ""}
+    ${geaendert(s) ? `<p class="hinweis">Der Prompt wurde nach der Abnahme geändert. Prüfe, ob das Bild noch passt.</p>` : ""}
+    ${s.maengel.length ? `<p class="hinweis">Am Prompt ist noch etwas offen: ${esc(s.maengel.join(", "))}.</p>` : ""}
+    <div class="zwei">
+      <section class="ablage" aria-label="Ergebnis">
+        <button class="feld ${bild ? "da" : ""}" id="feld" style="aspect-ratio:${s.format.join("/")};${s.format[0] < s.format[1] ? `width:min(100%,calc(66vh*${s.format[0] / s.format[1]}))` : ""}" aria-label="Bild ablegen oder auswählen">
+          ${bild ? `<img src="${esc(bild)}" alt="${esc(s.name)}">` : `<p><strong>Fertiges Bild hier ablegen</strong>Hineinziehen, mit Strg+V einfügen oder klicken und auswählen.</p>`}
+          ${z !== "offen" ? `<span class="band ${z}">${WORT[z]}</span>` : ""}
+        </button>
+        <div class="unter"><code>${esc(s.datei)}</code><button class="textknopf" data-text="datei">Dateinamen kopieren</button></div>
+      </section>
+      <ol class="schritte">
+        <li><h3>${s.inputs.length ? "Diese Bilder in Gemini hochladen" : "Neuen Chat in Gemini öffnen"}</h3>${s.inputs.length ? `<p>Genau in dieser Reihenfolge, der Prompt nennt sie Image 1, Image 2 und so weiter.</p><ol class="hoch">${hoch}</ol>` : "<p>Für dieses Bild lädst du nichts hoch.</p>"}</li>
+        <li><h3>Prompt einfügen und Bild erzeugen</h3><button class="knopf haupt" data-text="prompt">Prompt kopieren</button><div class="prompt" tabindex="0">${esc(s.prompt)}</div></li>
+        <li><h3>Bild prüfen</h3>${s.checks.map((c, i) => `<label class="check"><input type="checkbox" data-c="${i}" ${x.checks[i] ? "checked" : ""}><span>${esc(c)}</span></label>`).join("")}
+          <div class="knoepfe"><button class="knopf" data-s="abgenommen" aria-pressed="${z === "abgenommen"}">Abnehmen</button><button class="knopf" data-s="nachbessern" aria-pressed="${z === "nachbessern"}">Nachbessern</button></div>
+          ${s.saetze.length ? `<details ${z === "nachbessern" ? "open" : ""}><summary>Sätze zum Nachbessern im selben Chat</summary>${s.saetze.map((t, i) => `<div class="prompt">${esc(t)}</div><button class="textknopf" data-satz="${i}">Satz kopieren</button>`).join("")}</details>` : ""}
+          <label class="notiz">Notiz für Claude<textarea id="notiz" placeholder="Was stört, was soll anders werden?">${esc(x.notiz)}</textarea></label></li>
+      </ol>
+    </div>
+    <div class="weiter"><button class="knopf" data-geh="${akt - 1}" ${akt ? "" : "disabled hidden"}>Voriges Bild</button><span></span><button class="knopf" data-geh="${akt + 1}" ${akt < S.length - 1 ? "" : "disabled hidden"}>Nächstes Bild</button></div>`;
+}
+function alles() { const o = $("arbeit").scrollTop; kopf(); wand(); arbeit(); $("arbeit").scrollTop = o; }
+function geh(i) { if (i < 0 || i >= S.length) return; akt = i; history.replaceState(null, "", "#" + S[i].id); alles(); $("arbeit").scrollTop = 0; document.querySelector(".rahmen[aria-current=true]")?.scrollIntoView({block: "nearest", inline: "nearest"}); if (innerWidth <= 760) $("arbeit").scrollIntoView(); }
+
+// ---------- Bedienung
+$("gruppen").onclick = e => { const b = e.target.closest("[data-i]"); if (b) { geh(+b.dataset.i); $("arbeit").focus({preventScroll: true}); } };
+$("arbeit").onclick = e => {
+  const s = S[akt], b = e.target.closest("button"); if (!b) return;
+  if (b.id === "feld") $("bilddatei").click();
+  else if (b.dataset.geh) geh(+b.dataset.geh);
+  else if (b.dataset.bild) kopiereBild(b.dataset.bild);
+  else if (b.dataset.satz) kopiere(s.saetze[b.dataset.satz], "Satz");
+  else if (b.dataset.text === "prompt") kopiere(s.prompt, "Prompt");
+  else if (b.dataset.text === "datei") kopiere(s.datei.split("/").pop(), "Dateiname");
+  else if (b.dataset.s) {
+    const w = b.dataset.s;
+    if (status(s) === w) { setze(s, {status: "offen", prompt: null}); return alles(); }
+    if (w === "abgenommen") {
+      if (!da[s.datei] && st(s).status !== "generiert") return melde("Es gibt noch kein Bild. Lege es zuerst links ab.");
+      const n = s.checks.filter((_, i) => !st(s).checks[i]).length;
+      if (n) return melde(n === 1 ? "Ein Punkt ist noch nicht abgehakt." : n + " Punkte sind noch nicht abgehakt.");
+    }
+    setze(s, {status: w, prompt: w === "abgenommen" ? s.hash : null}); $("meldung").hidden = true; alles();
+  }
+};
+$("arbeit").onchange = e => { if (e.target.dataset.c) { const s = S[akt], c = s.checks.map((_, i) => !!st(s).checks[i]); c[e.target.dataset.c] = e.target.checked; setze(s, {checks: c}); } };
+$("arbeit").oninput = e => { if (e.target.id === "notiz") setze(S[akt], {notiz: e.target.value}); };
+$("bilddatei").onchange = e => { ablegen(S[akt], e.target.files[0]); e.target.value = ""; };
+addEventListener("dragover", e => { e.preventDefault(); $("feld")?.classList.add("ziel"); });
+addEventListener("dragleave", e => { if (!e.relatedTarget) $("feld")?.classList.remove("ziel"); });
+addEventListener("drop", e => { e.preventDefault(); $("feld")?.classList.remove("ziel"); if (e.dataTransfer.files[0]) ablegen(S[akt], e.dataTransfer.files[0]); else melde("Der Browser hat keine Bilddatei übergeben. Bitte das Bild herunterladen und dann ablegen."); });
+addEventListener("paste", e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith("image/")); if (f) { e.preventDefault(); ablegen(S[akt], f); } });
+addEventListener("keydown", e => { if (e.target.matches("textarea,input") || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === "ArrowRight") geh(akt + 1); if (e.key === "ArrowLeft") geh(akt - 1); });
+const offenes = () => { const r = [...S.keys()], o = r.slice(akt + 1).concat(r.slice(0, akt + 1)); return o.find(i => status(S[i]) !== "abgenommen"); };
+$("naechstes").onclick = () => { const i = offenes(); i === undefined ? melde("Alle Bilder sind abgenommen.") : geh(i); };
+$("sichern").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(stand, null, 1)], {type: "application/json"})); a.download = STANDDATEI; a.click(); };
+$("laden").onclick = () => $("standdatei").click();
+$("standdatei").onchange = async e => { try { const n = mische(JSON.parse(await e.target.files[0].text())); if (n) speichern(); alles(); melde(n ? "Stand geladen." : "Der Stand hier ist schon genauso neu."); } catch (x) { melde("In dieser Datei steckt kein Stand der Checkliste."); } e.target.value = ""; };
+setInterval(async () => { if (!wurzel) return; try { const v = JSON.stringify(stand); await standLesen(); if (((await scan()) || JSON.stringify(stand) !== v) && document.activeElement?.id !== "notiz") alles(); } catch (e) { verloren(); } }, 20000);
+
+(async () => {
+  if (!S.length) { kopf(); $("arbeit").innerHTML = "<p>Es gibt noch keine fertigen Bildprompts. Sobald Claude sie geschrieben hat, die Checkliste neu bauen lassen.</p>"; return; }
+  const h = S.findIndex(s => "#" + s.id === location.hash);
+  akt = Math.max(0, h); alles();          // sofort zeigen, Bilder und Ordner kommen danach dazu
+  try { merk = window.showDirectoryPicker ? await Promise.race([idb(o => o.get(KEY)), new Promise(ok => setTimeout(ok, 2000))]) || null : null; if (merk && await merk.queryPermission({mode: "readwrite"}) === "granted") await verbinde(merk); } catch (e) { wurzel = null; }
+  if (!wurzel) await scan();
+  akt = h >= 0 ? h : Math.max(0, S.findIndex(s => status(s) !== "abgenommen"));
+  alles();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+numpy
+pillow
+pyyaml
+requests
+soundfile
+librosa
+faster-whisper
+opencv-python-headless
