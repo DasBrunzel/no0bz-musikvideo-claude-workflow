@@ -143,6 +143,8 @@ def pruefe(k, p, shots):
     if k["look"]["flach"]:
         m["flach"] = flach_pruefen.messen(p)
         hinweise += [f"nicht flach: {x} {m['flach'][x]}" for x in m["flach"]["auffaellig"]]
+    if s and s["dialog"] and not ton:
+        hinweise.append("Tonspur fehlt, der Shot hat Dialog")
     if s and s["lipsync"] and any(x["codec_type"] == "audio" for x in pr["streams"]) and (mv.ROOT / s["audio"]).exists():
         m["ton_zu_gesang"] = ton_passt(p, mv.ROOT / s["audio"])
         m["ton_versatz_s"], nachher = ton_versatz(p, mv.ROOT / s["audio"]) if m["ton_zu_gesang"] is not None else (0.0, 0)

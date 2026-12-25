@@ -33,6 +33,13 @@ def stellen(y, sr):
     return [(a * hop, b * hop, float(db[a:b].max())) for a, b in aus if (b - a) * hop >= MIN]
 
 
+def lade_modell(k):
+    from faster_whisper import WhisperModel
+    w = k["whisper"]
+    lokal = mv.ROOT / w["modell"]
+    return WhisperModel(str(lokal) if lokal.exists() else w["modell"], device=w["geraet"], compute_type="float16" if w["geraet"] == "cuda" else "int8")
+
+
 def main():
     k = mv.konfig()
     datei = mv.projektdatei(k["song"]["gesang"], "song.gesang")
@@ -40,10 +47,7 @@ def main():
     y = y.mean(1)
     gefunden, modell = stellen(y, sr), None
     if "--nur-stellen" not in sys.argv:
-        from faster_whisper import WhisperModel
-        w = k["whisper"]
-        lokal = mv.ROOT / w["modell"]
-        modell = WhisperModel(str(lokal) if lokal.exists() else w["modell"], device=w["geraet"], compute_type="float16" if w["geraet"] == "cuda" else "int8")
+        modell = lade_modell(k)
     res = []
     for a, b, spitze in gefunden:
         von, bis, worte = max(0, a - RAND), min(len(y) / sr, b + RAND), []

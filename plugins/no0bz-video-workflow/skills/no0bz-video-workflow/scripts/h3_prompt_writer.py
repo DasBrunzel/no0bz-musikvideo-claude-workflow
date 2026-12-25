@@ -20,13 +20,16 @@ ABSCHNITTE = ("subject_definitions", "summary", "retention_analysis", "detailed_
 def anweisung(k, s, verbote=True):
     p = ["The whole clip is ONE continuous shot: use only [Shot 1] with timestamps (At 00:02.000 …), never [Shot 2].",
          "Keep place and size of everything exactly as in the first sentence of the brief, and keep the camera as in the brief.",
-         "overall_soundscape: the only sound is <Audio 1>. Do not invent any sound.",
+         "overall_soundscape: only the sounds named under SOUND in the brief. non_diegetic_music: N/A." if mv.film(k) else "overall_soundscape: the only sound is <Audio 1>. Do not invent any sound.",
          "Describe what stays the same instead of listing forbidden things. Do not mention objects that are not in <Picture 1> or in the brief.",
          "Keep the AVOID list from the brief as the final sentence of detailed_description." if verbote
          else "Say what is visible instead of what is forbidden. Do not write any list of forbidden things. Keep the section WHAT STAYS TRUE as the final sentences of detailed_description."]
     p.append("Keep every identity and motion detail of the characters from the brief." if s["figuren"]
              else "No character, person or hand appears in this clip, not even at the edge of the frame." if verbote else "The room is empty and stays empty for the whole clip.")
-    if s["lipsync"]:
+    if s["dialog"]:
+        p.append("Dialogue: keep every <d> line word for word in its original language, with its speaker ID (S1), (S2) and in the given order, only inside detailed_description. "
+                 "Add no line, translate nothing and never repeat words or delivery notes in summary or overall_soundscape. Audio references are marked reference and give only the voice timbre. After the last line every mouth stays closed.")
+    elif s["lipsync"]:
         p.append("Lip sync: keep the exact AUDIO TIMING with timestamps and the exact words. The mouth moves only while the voice in <Audio 1> is audible and closes at once when it ends.")
     elif s["figuren"]:
         p.append("Nobody speaks or sings. Every mouth keeps the position from <Picture 1>. Do not write any exception for the mouth.")
@@ -35,11 +38,11 @@ def anweisung(k, s, verbote=True):
     return "Revise the prompt: " + " ".join(f"{i}) {x}" for i, x in enumerate(p, 1))
 
 
-def saeubern(p):
+def saeubern(p, film=False):
     """LaTeX-Reste und doppelte Kurzformen, die das Sprachmodell gern um die Bild-Tags schreibt."""
     p = re.sub(r"\$\\text\{([SP])\}?(\d)\}?\$", lambda m: f"<{'Subject' if m[1] == 'S' else 'Picture'} {m[2]}>", p)
     p = re.sub(r"`(<(?:Subject|Picture|Audio) \d>)`", r"\1", p)
-    return re.sub(r" \([SP]\d\)", "", p).strip()
+    return re.sub(r" \(P\d\)" if film else r" \([SP]\d\)", "", p).strip()     # im Kurzfilm ist (S1) die Sprecher-Kennung
 
 
 def maengel(k, s, p):
@@ -48,9 +51,10 @@ def maengel(k, s, p):
         m.append("LaTeX-Reste")
     if set(re.findall(r"\[Shot (\d+)\]", p)) - {"1"}:
         m.append("mehrere Shots")
-    if not s["lipsync"] and re.search(r"mouth[^.]{0,120}\b(except|unless|but for)\b", p, re.I):
+    if not s["lipsync"] and not s["dialog"] and re.search(r"mouth[^.]{0,120}\b(except|unless|but for)\b", p, re.I):
         m.append("Ausnahme für den Mund")
-    for satz in re.split(r"(?<=[.;])\s+", p):
+    m += dialog_maengel(s, p) if mv.film(k) else []
+    for satz in [] if mv.film(k) else re.split(r"(?<=[.;])\s+", p):
         if re.search(r"crackl|creak|room tone|footstep|foley", satz, re.I) and not re.search(r"\b(no|without|never)\b", satz, re.I):
             m.append("erfundene Geräusche")
             break
@@ -64,10 +68,27 @@ def maengel(k, s, p):
     return m
 
 
-def aufbau(p):
+def dialog_maengel(s, p):
+    glatt, m = lambda t: " ".join(t.split()), []
+    ist = [glatt(re.sub(r"^\s*\[\w+\]", "", x)) for x in re.findall(r"<d>(.*?)</d>", p, re.S)]
+    soll = [glatt(z["text"]) for z in s["dialog"]]
+    m += [f"Zeile fehlt oder ist verändert: „{t}“" for t in soll if t not in ist]
+    m += [f"zusätzliche Zeile: „{t}“" for t in ist if t not in soll]
+    if not m and ist != soll:
+        m.append("Dialog steht in anderer Reihenfolge oder doppelt")
+    if soll and not re.search(r"\(S1\)", p):
+        m.append("Sprecher-Kennung (S1) fehlt")
+    if re.search(r"<Audio \d+>[^\n]{0,200}(fully|partially)_copy", p):
+        m.append("Stimmprobe ist als Kopie markiert, richtig ist „reference“")
+    if (musik := re.search(r"non_diegetic_music\W*([^\n]*)", p)) and musik[1].strip() and not re.match(r"(N/A|none|no\b)", musik[1].strip(), re.I):
+        m.append("Musik im Clip, die kommt erst in der Post")
+    return m
+
+
+def aufbau(p, film=False):
     """Pilot-Prüfung: die sechs Abschnitte der H3-Anleitung für Referenz-Videos. Nur Hinweise, kein Mangel."""
     m = [f"Abschnitt {a} fehlt" for a in ABSCHNITTE if not re.search(rf"\b{a}\b", p)]
-    if not re.search(r"<Audio 1>[^\n]{0,200}fully_copy", p):
+    if not film and not re.search(r"<Audio 1>[^\n]{0,200}fully_copy", p):
         m.append("<Audio 1> ist nicht als fully_copy markiert")
     return m
 
@@ -88,7 +109,7 @@ def lauf(k, s, nur_refine, zweite=False):
     if not w["modell"]:
         mv.fehler("projekt.json: writer.modell fehlt (Name wie in der Oberfläche des Prompt Writers)")
     brief = (mv.ROOT / f"Drehbuch/szenen/{nr}.md").read_text(encoding="utf-8")
-    dateien = [mv.projektdatei(p, f"Bild für {nr}") for p, _, _ in bilder(k, s)] + [mv.projektdatei(s["audio"], f"Audio für {nr}")]
+    dateien = [mv.projektdatei(p, f"Bild für {nr}") for p, _, _ in bilder(k, s)] + [mv.projektdatei(a, f"Audio für {nr}") for a in mv.tonspuren(k, s)]
     basis, sid, t0 = w["url"].rstrip("/"), str(uuid.uuid4()), time.time()
 
     def post(weg, **kw):
@@ -124,12 +145,12 @@ def lauf(k, s, nur_refine, zweite=False):
         if not antwort.get("prompt"):
             print(f"{nr}: Überarbeitung {r} ohne Ergebnis, vorige Fassung bleibt")
             break
-        prompt = saeubern(antwort["prompt"])
+        prompt = saeubern(antwort["prompt"], mv.film(k))
         if not maengel(k, s, prompt):
             break
     ziel = f"Drehbuch/prompts/{nr}.txt"
     mv.sichern(ziel)
-    mv.schreib(ziel, saeubern(prompt))
+    mv.schreib(ziel, saeubern(prompt, mv.film(k)))
     print(f"{nr}: fertig in {time.time() - t0:.0f} s, offen: {', '.join(maengel(k, s, prompt)) or 'nichts'}", flush=True)
 
 
@@ -145,7 +166,7 @@ def main():
             p = mv.ROOT / f"Drehbuch/prompts/{nr}{'_ohne-verbote' if zweite else ''}.txt"
             text = p.read_text(encoding="utf-8") if p.exists() else ""
             m = maengel(k, clips[nr], text) if text else ["Prompt fehlt"]
-            if text and (hin := aufbau(text)):
+            if text and (hin := aufbau(text, mv.film(k))):
                 print(f"{nr}: Hinweis zum Aufbau: {', '.join(hin)}")
             schlecht += bool(m)
             print(f"{nr}: {', '.join(m) or 'ok'}")

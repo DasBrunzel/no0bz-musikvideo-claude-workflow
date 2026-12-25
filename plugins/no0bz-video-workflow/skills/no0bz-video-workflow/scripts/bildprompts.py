@@ -185,7 +185,7 @@ def neu(k, ident):
         t = t.replace("S{{xx}}", s["nr"])
         t = t.replace("{{Sendung – Einstellung}}", s["szene"] or s["nr"]).replace("{{Takt oder mm:ss–mm:ss}}", f'"{mv.tc(s["start"])}–{mv.tc(s["ende"])}"')
         t = re.sub(r"^dauer_s: .*$", f"dauer_s: {s['clip_s']}", t, flags=re.M)
-        t = re.sub(r"^lipsync: nein", f"lipsync: {'ja' if s['lipsync'] else 'nein'}", t, flags=re.M)
+        t = re.sub(r"^lipsync: nein", f"lipsync: {'ja' if s['lipsync'] or mv.sprecher(s, sichtbar=True) else 'nein'}", t, flags=re.M)
         if s["lipsync"] and s["stimme_ab_s"] is not None:
             t = re.sub(r"^stimme_ab_s: null", f"stimme_ab_s: {s['stimme_ab_s']}", t, flags=re.M)
             if s["stimme_ab_s"] <= .5:

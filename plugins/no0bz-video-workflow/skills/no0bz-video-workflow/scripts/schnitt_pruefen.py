@@ -43,8 +43,8 @@ def export(k, video):
         m.append("Farbraum ist nicht als Rec.709 (bt709) gekennzeichnet")
     if rate < mindestrate(min(v["width"], v["height"]), fps):
         m.append(f"Datenrate {rate:.1f} Mbit/s, YouTube empfiehlt hier mindestens {mindestrate(min(v['width'], v['height']), fps):g}")
-    if abs(sek - mv.songdauer(k)) > .1:
-        m.append(f"Länge weicht {sek - mv.songdauer(k):+.2f} s vom Song ab")
+    if abs(sek - mv.gesamtdauer(k)) > .1:
+        m.append(f"Länge weicht {sek - mv.gesamtdauer(k):+.2f} s {'vom Storyboard' if mv.film(k) else 'vom Song'} ab")
     if a:
         i, spitze = lautheit(video)
         print(f"Ton: {a['codec_name']} {int(a['sample_rate']) / 1000:g} kHz, {i} LUFS, Spitze {spitze} dBTP")
@@ -84,11 +84,11 @@ def main():
     fremd = [round(c, 3) for c in cuts if not any(abs(c - t) <= toleranz for t, _ in soll)]
     leise = [nr for t, nr in soll if not any(abs(c - t) <= toleranz for c in cuts)]
     ton = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration", "-of", "csv=p=0", str(video)], capture_output=True, text=True).stdout.strip()
-    diff = round(float(ton) - mv.songdauer(k), 3) if re.fullmatch(r"[\d.]+", ton) else None
-    mv.schreib_json(video.with_name(video.stem + "_schnitte.json"), {"schnitte": cuts, "nicht_auf_shotgrenze": fremd, "ohne_erkannten_schnitt": leise, "ton_minus_song_s": diff})
+    diff = round(float(ton) - mv.gesamtdauer(k), 3) if re.fullmatch(r"[\d.]+", ton) else None
+    mv.schreib_json(video.with_name(video.stem + "_schnitte.json"), {"schnitte": cuts, "nicht_auf_shotgrenze": fremd, "ohne_erkannten_schnitt": leise, "ton_minus_soll_s": diff})
     print("Schnitte neben den Shotgrenzen:", fremd or "keine")
     print("Shotgrenzen ohne erkannten Schnitt (Blende, ähnliches Bild oder verschoben):", ", ".join(leise) or "keine")
-    print("Tonspur:", "fehlt" if diff is None else f"{diff:+.3f} s gegen den Song")
+    print("Tonspur:", "fehlt" if diff is None else f"{diff:+.3f} s gegen {'das Storyboard' if mv.film(k) else 'den Song'}")
 
 
 if __name__ == "__main__":

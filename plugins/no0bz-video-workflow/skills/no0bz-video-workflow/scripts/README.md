@@ -13,7 +13,7 @@ ffmpeg und ffprobe müssen installiert sein. Der Projektordner ist der Ordner mi
 
 | Phase | Skript | Zweck |
 |---|---|---|
-| Start | `projekt_anlegen.py` | Ordner, Vorlagen und Skripte ins Projekt, Bildrate 24 oder 48 mit `--fps`, überschreibt nichts |
+| Start | `projekt_anlegen.py` | Ordner, Vorlagen und Skripte ins Projekt, Bildrate 24 oder 48 mit `--fps`, Film mit Dialog mit `--kurzfilm`, überschreibt nichts |
 | 1 | `analyze_structure.py` | Pegel je Spur, Tempo, Versatz zwischen Mix und Stems |
 | 1 | `transcribe_regions.py` | Stellen mit Stimme finden und einzeln transkribieren (faster-whisper) |
 | 1 | `build_timeline.py` | Song-Zeitleiste aus `Timeline/sektionen.json` |
@@ -27,6 +27,7 @@ ffmpeg und ffprobe müssen installiert sein. Der Projektordner ist der Ordner mi
 | 6 | `h3_prompt_writer.py` | Video-Prompts über den lokalen H3 Prompt Writer, mit `--check` prüfen, `--ohne-verbote` für die Vergleichsfassung |
 | 6 | `build_drehbuch.py` | Übersicht `DREHBUCH.md` |
 | 8 | `clip_pruefen.py` | Messung und Kontaktbogen je Clip, auch Ruckeln in festem Takt und Tonversatz |
+| 8 | `dialog_pruefen.py` | Kurzfilm: hört den Clip mit Whisper ab und vergleicht den Text mit dem Drehbuch |
 | 8 | `renderlog.py` | Seed, Modell, Schritte und Größe aus den Clips in eine Tabelle |
 | 8 | `build_sichtung.py` | Sichtungsseite mit Vergleichsvideos |
 | 9 | `schnitt_pruefen.py` | Proberender gegen das Storyboard prüfen, mit `--export` die fertige Datei messen (Datenrate, Lautheit) |

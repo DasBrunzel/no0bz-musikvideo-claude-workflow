@@ -11,6 +11,10 @@ Ein Shot:
   "blick": "rechts",                                   links, rechts, kamera, weg
   "bewegung": "links>rechts",                          Laufrichtung im Bild, sonst weglassen
   "nach": {"shot": "S07", "zustand": "Lampe ist aus"}, was aus einem früheren Shot sichtbar bleiben muss
+  "dauer": 6.5,                                        nur Kurzfilm: statt start und ende. Fehlt sie bei Dialog, wird sie geschätzt
+  "dialog": [{"figur": "LISA", "text": "Wo warst du?", nur Kurzfilm: Zeilen wörtlich, mit Satzzeichen am Ende
+              "wie": "quietly, tired", "geste": "looks up from the pot", "off": false}],   englisch; off = Stimme aus dem Off
+  "geraeusche": "Topf blubbert",                       nur Kurzfilm: für den Tonplan
   "stimme_ab_s": 1.4,                                  bei Lipsync: Stimmeinsatz in Clipsekunden
   "audio": "Song/stems/lisa.wav",                      optional: eigene Gesangsspur nur dieser Person
   "quelle": {"clip": "S03", "von": 2, "bis": 4},       nur bei K
@@ -49,8 +53,43 @@ def anschluesse(rows):
     return m
 
 
+def dialog(k, nr, art, s):
+    zeilen = s.get("dialog") or []
+    if zeilen and not mv.film(k):
+        mv.fehler(f"{nr}: dialog gibt es nur beim Kurzfilm (projekt.json: art)")
+    if zeilen and art == "K":
+        mv.fehler(f"{nr}: Bei Art K kommt der Dialog aus dem Quellclip, hier keinen eintragen")
+    for z in zeilen:
+        if not z.get("figur") or not z.get("text", "").strip():
+            mv.fehler(f"{nr}: Jede Dialogzeile braucht figur und text")
+        if z["figur"] not in k["figuren"]:
+            mv.fehler(f"{nr}: Figur {z['figur']} steht nicht in projekt.json")
+        if not z.get("off") and z["figur"] not in s.get("figuren", []):
+            mv.fehler(f"{nr}: {z['figur']} spricht, ist aber nicht im Bild. Unter figuren eintragen oder \"off\": true setzen")
+        if re.search(r"…|\.\.|[!?]{2}|[<>]", z["text"]) or z["text"].strip()[-1] not in ".?!":
+            mv.fehler(f"{nr}: „{z['text']}“ braucht genau ein Satzzeichen am Ende (. ? !) und keine Auslassungspunkte")
+    return zeilen
+
+
+def dialog_hinweise(k, rows):
+    m = []
+    for r in rows:
+        if not r["dialog"]:
+            continue
+        lang, wer = mv.sprechdauer(k, r["dialog"]), mv.sprecher(r)
+        if r["clip_s"] and lang > r["clip_s"]:
+            m.append(f"{r['nr']}: Dialog braucht etwa {lang} s, der Clip hat {r['clip_s']} s. Zeilen kürzen oder teilen")
+        elif lang > r["dauer"] + .5:
+            m.append(f"{r['nr']}: Dialog braucht etwa {lang} s, im Schnitt stehen {r['dauer']} s")
+        if len(wer) > 2:
+            m.append(f"{r['nr']}: {len(wer)} Sprecher in einem Clip, sicher sind höchstens zwei")
+        m += [f"{r['nr']}: {f} hat noch keine Stimme (projekt.json: figuren.{f}.stimme)" for f in wer if not k["figuren"][f].get("stimme")]
+    return m
+
+
 def bauen(k):
-    ende, c, rows, vorher, namen = mv.songdauer(k), k["clip"], [], 0.0, set()
+    film = mv.film(k)
+    ende, c, rows, vorher, namen = None if film else mv.songdauer(k), k["clip"], [], 0.0, set()
     liste = mv.lies_json("Storyboard/shots.json")["shots"]
     if not liste:
         mv.fehler("Storyboard/shots.json: noch keine Shots eingetragen")
@@ -61,14 +100,19 @@ def bauen(k):
         namen.add(nr)
         if art not in "VKG":
             mv.fehler(f"{nr}: art muss V, K oder G sein")
-        if "start" in s:
+        zeilen = dialog(k, nr, art, s)
+        if film and "start" not in s:
+            if not s.get("dauer") and not zeilen:
+                mv.fehler(f"{nr}: dauer in Sekunden fehlt")
+            a, b = vorher, vorher + float(s.get("dauer") or mv.sprechdauer(k, zeilen))
+        elif "start" in s:
             a, b = float(s["start"]), float(s["ende"])
         elif k["raster"]["art"] == "takt":
             a, b = mv.takt_zeit(k, s["takt_von"]), mv.takt_zeit(k, s["takt_bis"] + 1)
         else:
             mv.fehler(f"{nr}: start und ende in Sekunden fehlen")
         a = 0.0 if i == 0 and a < 1 else a
-        if i == len(liste) - 1 and abs(b - ende) < 2.5:
+        if not film and i == len(liste) - 1 and abs(b - ende) < 2.5:
             b = ende
         if abs(a - vorher) > .02:
             mv.fehler(f"{nr}: Lücke oder Überlappung, voriger Shot endet {mv.tc(vorher)}, dieser beginnt {mv.tc(a)}")
@@ -95,9 +139,10 @@ def bauen(k):
                      "clip_s": lang, "sektion": s.get("sektion", ""), "szene": s.get("szene", ""), "bild": s.get("bild", ""), "kamera": s.get("kamera", ""),
                      "art": art, "figuren": fig, "lipsync": lip, "stimme_ab_s": s.get("stimme_ab_s"), "set": s.get("set"), "props": s.get("props", []),
                      "startbild": f"{nr}_start" if art == "V" else None, "quelle": s.get("quelle"), "post": s.get("post", ""),
+                     "dialog": zeilen, "geraeusche": s.get("geraeusche", ""),
                      **{f: s.get(f) or None for f in ("zweck", "groesse", "blick", "bewegung", "nach")},
-                     "audio_quelle": s.get("audio"), "audio": None if art != "V" else f"Audio/{'Gesang' if lip else 'Instrumental'}/{nr}.wav"})
-    if abs(vorher - ende) > .06:
+                     "audio_quelle": s.get("audio"), "audio": None if art != "V" or film else f"Audio/{'Gesang' if lip else 'Instrumental'}/{nr}.wav"})
+    if not film and abs(vorher - ende) > .06:
         mv.fehler(f"Die Shots enden bei {mv.tc(vorher)}, der Song bei {mv.tc(ende)}")
     for r in rows:
         for q in (r["quelle"] if isinstance(r["quelle"], list) else [r["quelle"]] if r["quelle"] else []):
@@ -136,17 +181,22 @@ def main():
     rows = bauen(k)
     mv.schreib_json("Storyboard/storyboard.json", {"titel": k["titel"], "raster": k["raster"], "clip": k["clip"], "shots": rows})
     n = {a: sum(r["art"] == a for r in rows) for a in "VKG"}
-    lip = [r["nr"] for r in rows if r["lipsync"]]
+    lip, film = [r["nr"] for r in rows if r["lipsync"]], mv.film(k)
+    spricht = lambda r: "<br>".join(f"{z['figur']}{' (Off)' if z.get('off') else ''}: {z['text']}" for z in r["dialog"])
     z = [f"# Shotliste – {k['titel']}", "", "Erzeugt von `build_storyboard.py` aus `Storyboard/shots.json`. Hier nichts von Hand ändern.", "",
-         f"{len(rows)} Shots: {n['V']} Clips zu rendern (V), {n['K']} Ausschnitte (K), {n['G']} Grafiken (G). Lipsync: {', '.join(lip) or 'keiner'}.", "",
-         "| Nr | Im Song | Schnitt | Clip | Szene | Bild | Kamera | Art | Lipsync | Set | Post |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+         f"{len(rows)} Shots: {n['V']} Clips zu rendern (V), {n['K']} Ausschnitte (K), {n['G']} Grafiken (G). " + (f"Länge {mv.tc(rows[-1]['ende'])}." if film else f"Lipsync: {', '.join(lip) or 'keiner'}."), "",
+         f"| Nr | {'Zeit' if film else 'Im Song'} | Schnitt | Clip | Szene | Bild | Kamera | Art | {'Dialog' if film else 'Lipsync'} | Set | Post |", "|---|---|---|---|---|---|---|---|---|---|---|"]
     z += [f"| {r['nr']} | {mv.tc(r['start'])}–{mv.tc(r['ende'])} | {r['dauer']:.2f} s | {str(r['clip_s']) + ' s' if r['clip_s'] else '–'} | {r['szene']} | {r['bild']} | {r['kamera']} | {r['art']} | "
-          f"{r['lipsync'] or '–'} | {', '.join(mv.sets(r)) or '–'} | {r['post'] or '–'} |" for r in rows]
-    if hin := anschluesse(rows):
-        z += ["", "## Hinweise zu den Anschlüssen", "", *(f"- {x}" for x in hin)]
+          f"{(spricht(r) if film else r['lipsync']) or '–'} | {', '.join(mv.sets(r)) or '–'} | {r['post'] or '–'} |" for r in rows]
+    if laut := [r for r in rows if r["geraeusche"]]:
+        z += ["", "## Geräusche (für `Ton/TONPLAN.md`)", "", *(f"- {r['nr']} {mv.tc(r['start'])}: {r['geraeusche']}" for r in laut)]
+    if hin := anschluesse(rows) + dialog_hinweise(k, rows):
+        z += ["", "## Hinweise", "", *(f"- {x}" for x in hin)]
         print("HINWEISE (kein Abbruch):", *hin, sep="\n- ")
     mv.schreib("Storyboard/SHOTLISTE.md", "\n".join(z))
-    print(len(rows), "Shots,", n, "Lipsync:", lip)
+    print(len(rows), "Shots,", n, f"Länge {mv.tc(rows[-1]['ende'])}" if film else f"Lipsync: {lip}")
+    if "--audio" in sys.argv and film:
+        mv.fehler("--audio gehört zum Musikvideo. Beim Kurzfilm entsteht der Ton im Clip, siehe references/kurzfilm.md")
     if "--audio" in sys.argv:
         schneiden(k, rows)
 
