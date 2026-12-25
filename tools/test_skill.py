@@ -1,4 +1,4 @@
-"""Baut ein kleines erfundenes Projekt und lässt jedes Skript der Beta darin laufen. Dauert etwa eine Minute.
+"""Baut ein kleines erfundenes Projekt und lässt jedes Skript des Skills darin laufen. Dauert etwa eine Minute.
 
   python tools/test_skill.py [Zielordner]      mit Zielordner bleibt das Beispielprojekt zum Ansehen liegen (der Ordner muss neu sein)
 Whisper und der echte Prompt Writer laufen nicht mit; der Prompt Writer wird durch einen kleinen lokalen Server ersetzt."""
@@ -18,7 +18,7 @@ import numpy as np
 import soundfile as sf
 from PIL import Image, ImageDraw
 
-SKRIPTE = Path(__file__).resolve().parent.parent / "plugins/ki-musikvideo-beta/skills/ki-musikvideo-beta/scripts"
+SKRIPTE = Path(__file__).resolve().parent.parent / "plugins/no0bz-video-workflow/skills/no0bz-video-workflow/scripts"
 P = None
 LISA = "a handmade felt puppet with round grey button eyes, a red knitted cap and a blue apron"
 

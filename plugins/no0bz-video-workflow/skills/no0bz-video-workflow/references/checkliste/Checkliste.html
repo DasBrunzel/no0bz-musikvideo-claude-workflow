@@ -123,7 +123,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--blau)}
 <script>
 "use strict";
 const D = JSON.parse(document.getElementById("daten").textContent), S = D.schritte, $ = id => document.getElementById(id);
-const KEY = "ki-musikvideo-checkliste:" + D.titel, STANDDATEI = "stand.json";
+const KEY = "no0bz-video-workflow-checkliste:" + D.titel, STANDDATEI = "stand.json";
 const TYP = {figur: "Figuren", prop: "Requisiten", set: "Sets", startbild: "Startbilder"};
 const WORT = {offen: "noch kein Bild", generiert: "Bild prüfen", nachbessern: "nachbessern", abgenommen: "abgenommen"};
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
@@ -151,7 +151,7 @@ function melde(t) { const m = $("meldung"); m.textContent = t; m.hidden = false;
 
 // ---------- Projektordner
 const idb = f => new Promise((ok, nein) => {
-  const r = indexedDB.open("ki-musikvideo", 1);
+  const r = indexedDB.open("no0bz-video-workflow", 1);
   r.onupgradeneeded = () => r.result.createObjectStore("ordner");
   r.onerror = () => nein(r.error);
   r.onsuccess = () => { const q = f(r.result.transaction("ordner", "readwrite").objectStore("ordner")); q.onsuccess = () => ok(q.result); q.onerror = () => nein(q.error); };
